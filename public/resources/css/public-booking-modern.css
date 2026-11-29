@@ -280,6 +280,58 @@
     font-weight: 500;
 }
 
+/* Search: one field for the stay; the calendar opens below it over the page, so the
+   form keeps its height. The grid is the positioning context, so the popover spans
+   the whole row; the script sets its top to the bottom of the field. */
+.fhb-search-grid {
+    position: relative;
+}
+
+.fhb-date-range {
+    grid-column: 1 / -1;
+}
+
+/* Materia draws fields as a bare underline; a button styled that way does not read
+   as something to click, so the trigger gets a real box. */
+.fhb-booking-root .fhb-date-range-trigger {
+    align-items: center;
+    background: var(--fhb-surface);
+    border: 1px solid var(--fhb-border);
+    box-shadow: none;
+    cursor: pointer;
+    display: flex;
+    gap: 0.6rem;
+    overflow: hidden;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.fhb-date-range-trigger > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fhb-date-range-trigger i,
+.fhb-date-range-trigger.is-empty {
+    color: var(--fhb-text-muted);
+}
+
+.fhb-booking-root .fhb-date-range-trigger:focus-visible,
+.fhb-booking-root .fhb-date-range-trigger[aria-expanded="true"] {
+    border-color: var(--fhb-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fhb-primary) 18%, transparent);
+}
+
+.fhb-calendar.fhb-date-popover {
+    background: var(--fhb-surface);
+    box-shadow: var(--fhb-shadow);
+    left: 0;
+    margin: 0.4rem 0 0;
+    position: absolute;
+    right: 0;
+    z-index: 20;
+}
+
 .fhb-field {
     display: flex;
     flex-direction: column;
@@ -1057,6 +1109,10 @@
 @media (min-width: 576px) {
     .fhb-search-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .fhb-date-range {
+        grid-column: span 2;
     }
 }
 

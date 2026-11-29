@@ -13,6 +13,8 @@
  * With data-fhb-calendar-picker the widget is a plain date-range picker for the
  * search: no room, no availability requests, every night from today up to the
  * booking horizon is selectable. The search answers availability per category.
+ * Inside [data-fhb-date-range] it is a popover under a single "arrival - departure"
+ * field, so the search form keeps its height.
  *
  * Months are paged, not appended: the visible window is replaced when navigating,
  * which keeps the widget at a constant height. That matters most when embedded,
@@ -68,7 +70,15 @@
         this.root = root;
         // Rendered hidden where a visitor without JavaScript would otherwise see an
         // empty, dead widget. Shown first: the width measured below needs layout.
-        root.hidden = false;
+        // A popover stays closed; only its field appears, and it measures on opening.
+        this.wrapper = root.closest('[data-fhb-date-range]');
+        if (this.wrapper) {
+            this.wrapper.hidden = false;
+            this.trigger = this.wrapper.querySelector('[data-fhb-date-range-trigger]');
+            this.triggerText = this.wrapper.querySelector('[data-fhb-date-range-text]');
+        } else {
+            root.hidden = false;
+        }
         this.endpoint = root.dataset.fhbCalendar;
         this.labels = JSON.parse(root.dataset.fhbCalendarLabels || '{}');
         this.locale = root.dataset.fhbCalendarLocale || 'de';
@@ -116,6 +126,9 @@
         }
         this.restoreSelection();
         this.takeOverDateFields();
+        if (this.wrapper) {
+            this.bindPopover();
+        }
     }
 
     /**
@@ -668,6 +681,10 @@
         this.hoverEnd = null;
         this.paint();
         this.applyToForm();
+        // The stay is complete: nothing left to choose in the popover.
+        if (this.wrapper) {
+            this.closePopover(true);
+        }
     };
 
     Calendar.prototype.clearSelection = function () {
@@ -765,6 +782,7 @@
     };
 
     Calendar.prototype.describeSelection = function () {
+        this.updateTrigger();
         if (!this.selectionStart) {
             this.setStatus(this.labels.pickArrival || '');
             return;
@@ -783,6 +801,129 @@
 
     Calendar.prototype.formatDate = function (key) {
         return fromKey(key).toLocaleDateString(this.locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    };
+
+    /* ── Popover (search) ─────────────────────────────────────────────── */
+
+    Calendar.prototype.bindPopover = function () {
+        var self = this;
+
+        this.trigger.addEventListener('click', function (event) {
+            event.preventDefault();
+            if (self.isOpen()) {
+                self.closePopover(false);
+            } else {
+                self.openPopover();
+            }
+        });
+
+        var close = this.root.querySelector('[data-fhb-calendar-close]');
+        if (close) {
+            close.addEventListener('click', function (event) {
+                event.preventDefault();
+                self.closePopover(true);
+            });
+        }
+
+        // A click anywhere else puts the calendar away, like any dropdown.
+        document.addEventListener('pointerdown', function (event) {
+            if (self.isOpen() && !self.wrapper.contains(event.target)) {
+                self.closePopover(false);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && self.isOpen()) {
+                event.preventDefault();
+                self.closePopover(true);
+            }
+        });
+
+        window.addEventListener('resize', function () {
+            if (self.isOpen()) {
+                self.placePopover();
+            }
+        });
+    };
+
+    Calendar.prototype.isOpen = function () {
+        return !this.root.hidden;
+    };
+
+    Calendar.prototype.openPopover = function () {
+        this.root.hidden = false;
+        this.trigger.setAttribute('aria-expanded', 'true');
+        this.placePopover();
+
+        var focus = this.grid.querySelector('.is-start') || this.grid.querySelector('[data-fhb-day]:not(:disabled)');
+        if (focus) {
+            focus.focus({ preventScroll: true });
+        }
+        if (this.root.scrollIntoView) {
+            this.root.scrollIntoView({ block: 'nearest' });
+        }
+    };
+
+    Calendar.prototype.closePopover = function (focusTrigger) {
+        this.root.hidden = true;
+        this.trigger.setAttribute('aria-expanded', 'false');
+        this.hoverEnd = null;
+        var page = document.querySelector('.fhb-booking-root');
+        if (page) {
+            page.style.paddingBottom = '';
+        }
+        if (focusTrigger) {
+            this.trigger.focus();
+        }
+    };
+
+    /**
+     * Put the popover right under the field and fit the month columns to its width,
+     * which is only known once it is shown. Where the popover reaches past the end
+     * of the page, the page grows by that much while it is open: embedded, the host
+     * sizes the iframe to the page and would otherwise cut the calendar off.
+     */
+    Calendar.prototype.placePopover = function () {
+        this.root.style.top = (this.trigger.offsetTop + this.trigger.offsetHeight) + 'px';
+
+        var months = this.root.getBoundingClientRect().width >= 560 ? 2 : 1;
+        if (months !== this.visibleMonths) {
+            this.visibleMonths = months;
+            this.goTo(this.viewMonth);
+        }
+
+        var page = document.querySelector('.fhb-booking-root');
+        if (!page) {
+            return;
+        }
+        page.style.paddingBottom = '';
+        var overflow = this.root.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom;
+        if (overflow > 0) {
+            var padding = parseFloat(window.getComputedStyle(page).paddingBottom) || 0;
+            page.style.paddingBottom = Math.ceil(padding + overflow + 16) + 'px';
+        }
+    };
+
+    /** The field shows the chosen stay, or what to choose while it is incomplete. */
+    Calendar.prototype.updateTrigger = function () {
+        if (!this.triggerText) {
+            return;
+        }
+        var complete = this.selectionStart && this.selectionEnd;
+        this.trigger.classList.toggle('is-empty', !complete);
+        this.triggerText.textContent = complete
+            ? this.formatShortDate(this.selectionStart) + ' - ' + this.formatShortDate(this.selectionEnd)
+            : (this.trigger.dataset.fhbDateRangePlaceholder || '');
+    };
+
+    /** "Fr., 12. Dez.", with the year only when it is not the current one. */
+    Calendar.prototype.formatShortDate = function (key) {
+        var date = fromKey(key);
+        var options = { weekday: 'short', day: 'numeric', month: 'short' };
+        if (date.getFullYear() !== new Date().getFullYear()) {
+            options.year = 'numeric';
+        }
+        return date.toLocaleDateString(this.locale, options);
     };
 
     Calendar.prototype.setStatus = function (text) {

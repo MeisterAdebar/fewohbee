@@ -208,6 +208,7 @@ online_booking:
     calendar:
       title: "Verfügbarkeit"
       title_dates: "Reisezeitraum"
+      close: "Schließen"
       room_label: "Unterkunft"
       legend_free: "frei"
       legend_busy: "belegt"

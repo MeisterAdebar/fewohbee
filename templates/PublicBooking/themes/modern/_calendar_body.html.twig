@@ -1,6 +1,6 @@
 {# Month paging, grid and status line, shared by the availability calendar and the
    plain date picker of the search. The widget fills the month list from the
-   booking horizon.
+   booking horizon. closeButton adds a button that closes the search's popover.
 
    Paging rather than appending: the window is replaced, so the widget keeps a
    constant height and a date a year out is one pick instead of twelve clicks. #}
@@ -16,4 +16,7 @@
 <div class="fhb-cal-grid" data-fhb-calendar-grid></div>
 <div class="fhb-cal-foot">
     <span class="fhb-cal-status" data-fhb-calendar-status role="status" aria-live="polite"></span>
+    {% if closeButton|default(false) %}
+        <button type="button" class="btn btn-sm btn-outline-primary" data-fhb-calendar-close>{{ 'online_booking.public.calendar.close'|trans }}</button>
+    {% endif %}
 </div>
