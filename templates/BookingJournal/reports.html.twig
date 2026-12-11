@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ parent() }} - {{ 'accounting.reports.title'|trans }}{% endblock %}
+
+{% block page_title %}{{ 'accounting.reports.title'|trans }}{% endblock %}
+
+{# Built like the operations reports: report template, year and period above, the PDF below #}
+{% block content %}
+<div class="container" data-controller="operations-reports">
+    <twig:PageHeader :title="'accounting.reports.title'|trans"
+                     :back="path('journal.overview', {'year': year})"
+                     :backLabel="'nav.journal'|trans">
+        {% include 'BookingJournal/_reports_views.html.twig' with {view: 'documents'} %}
+    </twig:PageHeader>
+
+    <form method="get" class="mb-3"
+          data-operations-reports-target="form"
+          data-action="change->operations-reports#updateLinks change->operations-reports#loadPreview submit->operations-reports#preventSubmit">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="journal-report-template">{{ 'accounting.reports.template'|trans }}</label>
+                <select name="templateId" id="journal-report-template" class="form-select" data-journal-reports-template>
+                    {% for template in templates %}
+                        <option value="{{ template.id }}"{% if templateId == template.id %} selected{% endif %}>{{ template.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-5 col-md-2">
+                <label class="form-label" for="journal-report-year">{{ 'accounting.reports.year'|trans }}</label>
+                <select name="year" id="journal-report-year" class="form-select" data-journal-reports-year>
+                    {% for y in years %}
+                        <option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>
+                    {% else %}
+                        <option value="{{ year }}" selected>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-7 col-md-3">
+                <label class="form-label" for="journal-report-period">{{ 'accounting.reports.period.label'|trans }}</label>
+                <select name="period" id="journal-report-period" class="form-select" data-journal-reports-period>
+                    {% for kind, options in periods %}
+                        <optgroup label="{{ ('accounting.reports.period.kind.' ~ kind)|trans }}">
+                            {% for key, label in options %}
+                                <option value="{{ key }}"{% if key == period %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </optgroup>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto ms-md-auto d-flex gap-1 flex-nowrap">
+                <a href="#" class="btn btn-icon"
+                   data-action="click->operations-reports#loadPreview"
+                   title="{{ 'accounting.reports.refresh'|trans }}" aria-label="{{ 'accounting.reports.refresh'|trans }}">
+                    <i class="fas fa-sync-alt" data-operations-reports-target="spinner" aria-hidden="true"></i>
+                </a>
+                <a class="btn btn-icon"
+                   data-operations-reports-target="download"
+                   data-base-url="{{ path('journal.reports.pdf') }}"
+                   data-journal-reports-download
+                   href="{{ path('journal.reports.pdf', {'year': year, 'period': period, 'templateId': templateId}) }}"
+                   title="{{ 'accounting.reports.download'|trans }}">
+                    <i class="fas fa-file-pdf" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{ 'accounting.reports.download'|trans }}</span>
+                </a>
+            </div>
+        </div>
+    </form>
+
+    {% if templates is empty %}
+        <div class="alert alert-info" data-journal-reports-no-templates>
+            <i class="fas fa-info-circle me-1" aria-hidden="true"></i>
+            {{ 'accounting.reports.template_missing'|trans }}
+            {% if is_granted('ROLE_ADMIN') %}
+                <a href="{{ path('settings.templates.overview') }}" class="alert-link">{{ 'accounting.reports.to_templates'|trans }}</a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div data-operations-reports-target="preview"
+         data-base-preview-url="{{ path('journal.reports.preview') }}">
+        <div class="text-body-secondary small">{{ 'accounting.reports.preview'|trans }}</div>
+    </div>
+</div>
+{% endblock %}

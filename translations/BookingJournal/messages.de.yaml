@@ -83,6 +83,9 @@ accounting.accounts.is_opening_balance: Dies ist das Eröffnungskonto
 accounting.accounts.is_auto: Automatikkonto (DATEV)
 accounting.accounts.is_auto.help: "Bei DATEV-Automatikkonten rechnet DATEV die Steuer selbst aus dem Kontenrahmen. Der BU-Schlüssel wird beim Export unterdrückt, sobald dieses Konto (Soll oder Haben) beteiligt ist. Typisch: SKR03 8300/8400, SKR04 4300/4400, §13b-Konten."
 accounting.accounts.is_auto.badge: Automatik
+accounting.accounts.is_private: Privatkonto
+accounting.accounts.is_private.help: "Privatentnahmen und -einlagen, etwa private Steuern, private Versicherungen oder der private Anteil an Energiekosten. Sie zählen nie als Erlös oder Aufwand; die Auswertungen führen sie getrennt vom Ergebnis. Typisch: SKR03 1800-1899, SKR04 2100-2199."
+accounting.accounts.is_private.badge: Privat
 accounting.accounts.sachverhalt_lul: Sachverhalt L+L
 accounting.accounts.sachverhalt_lul.help: "DATEV-Code für Spalte AQ, z.B. 7 = §13b EU-Leistung (Booking.com, Airbnb), 4 = §13b Bauleistung, 1 = innergemeinschaftlicher Erwerb. Leer lassen, wenn nicht benötigt."
 accounting.accounts.funktion_lul: Funktionserg. L+L
@@ -282,6 +285,8 @@ preset.account.insurance: Versicherungen
 preset.account.maintenance: Instandhaltung
 preset.account.maintenance_cleaning: Unterhalt/Reinigung
 preset.account.opening_balance: Saldenvorträge / Eröffnungsbilanz
+preset.account.private_withdrawals: Privatentnahmen
+preset.account.private_deposits: Privateinlagen
 preset.account.reverse_charge_eu_19: Reverse Charge EU 19% (Booking.com, Airbnb)
 preset.account.advance_payments_7: Erhaltene Anzahlungen 7% USt
 preset.account.advance_payments_19: Erhaltene Anzahlungen 19% USt
@@ -368,3 +373,137 @@ accounting.receipt_booking.error.tax_rate_missing: "Zeile %line%: Am %date% gilt
 accounting.receipt_booking.error.month_closed: "Der Buchungsmonat %month%/%year% ist abgeschlossen."
 accounting.receipt_booking.warning.invoice_number_used: "Die Rechnungsnummer %number% ist schon bei einer Buchung vom %date% eingetragen."
 accounting.receipt_booking.warning.possible_duplicate: "Am %date% steht schon eine Buchung über %amount% auf Konto %account%. Ist das diese Zahlung, teil sie besser auf."
+
+# Auswertungen
+accounting.reports.title: Auswertungen
+accounting.reports.template: Bericht
+accounting.reports.year: Jahr
+accounting.reports.refresh: 'Vorschau aktualisieren'
+accounting.reports.download: 'PDF herunterladen'
+accounting.reports.preview: Vorschau
+accounting.reports.template_missing: "Es gibt noch keine Vorlage für Journalberichte. Lege eine in den Vorlagen an (Typ: PDF Vorlage für Journalberichte)."
+accounting.reports.to_templates: 'Zu den Vorlagen'
+accounting.reports.view.dashboard: Übersicht
+accounting.reports.view.documents: 'PDF-Berichte'
+accounting.reports.dashboard.kpi.result: Ergebnis
+accounting.reports.dashboard.kpi.revenue: Einnahmen (netto)
+accounting.reports.dashboard.kpi.expense: Ausgaben (netto)
+accounting.reports.dashboard.kpi.vat: Umsatzsteuer zurücklegen
+accounting.reports.dashboard.kpi.vat_refund: Umsatzsteuer-Erstattung
+accounting.reports.dashboard.kpi.vat_hint: Umsatzsteuer abzüglich Vorsteuer
+accounting.reports.dashboard.vs: "ggü. %year%"
+accounting.reports.dashboard.previous: "%year%: %amount%"
+accounting.reports.dashboard.compare_until: "Verglichen mit %year% bis einschließlich %month%, weil dieses Jahr erst bis dahin gebucht ist."
+accounting.reports.dashboard.months: "Einnahmen und Ausgaben %year%"
+accounting.reports.dashboard.revenue_previous: "Einnahmen %year%"
+accounting.reports.dashboard.expense_previous: "Ausgaben %year%"
+accounting.reports.dashboard.balances: "Kasse und Bank Ende %period%"
+accounting.reports.dashboard.no_opening: "Ohne Anfangsbestand in diesem Jahr: Der Betrag ist nur die Veränderung seit Januar."
+accounting.reports.dashboard.hints: Zu beachten
+accounting.reports.dashboard.costs: "Größte Kosten %period%"
+accounting.reports.dashboard.other_costs: Übrige Kosten
+accounting.reports.dashboard.counter_account: Gegenkonto
+accounting.reports.dashboard.entries_gross: Beträge brutto, wie gebucht.
+accounting.reports.dashboard.hint: "Alle Beträge ohne Umsatzsteuer, nach Buchungsdatum. Abschlussbuchungen wie Abschreibungen sind erst enthalten, wenn sie gebucht sind."
+accounting.reports.dashboard.to_documents: "Ausführliche Berichte als PDF: Ergebnis, Umsatzsteuer, Einnahmen und Ausgaben, BWA, Summen- und Saldenliste."
+accounting.reports.result.intro: "Erlöse und Aufwand des Zeitraums je Konto, ohne Umsatzsteuer, im Vergleich mit dem bisherigen Jahr und demselben Zeitraum im Vorjahr."
+accounting.reports.vat.intro: "Umsatzsteuer auf Erlöse und Vorsteuer auf Ausgaben des Zeitraums je Steuersatz, als Grundlage für die Umsatzsteuer-Voranmeldung."
+accounting.reports.income.intro: "Einnahmen und Ausgaben des ganzen Jahres samt eingenommener und gezahlter Umsatzsteuer, als Grundlage für die Gewinnermittlung der Steuererklärung."
+accounting.reports.empty: In diesem Jahr gibt es noch keine Buchungen
+accounting.reports.period.label: Zeitraum
+accounting.reports.period.year: Ganzes Jahr
+accounting.reports.period.quarter: "%number%. Quartal"
+accounting.reports.period.kind.year: Jahr
+accounting.reports.period.kind.quarter: Quartale
+accounting.reports.period.kind.month: Monate
+accounting.reports.open_months: "{1}%months% ist noch nicht abgeschlossen, die Zahlen können sich noch ändern.|]1,Inf[%months% sind noch nicht abgeschlossen, die Zahlen können sich noch ändern."
+accounting.reports.open_months_count: "%count% Monate des Zeitraums sind noch nicht abgeschlossen, die Zahlen können sich noch ändern."
+accounting.reports.open: offen
+accounting.reports.account: Konto
+accounting.reports.month: Monat
+accounting.reports.by_month: Nach Monaten
+accounting.reports.total: Summe
+accounting.reports.revenue: Erlöse
+accounting.reports.revenue_total: Summe Erlöse
+accounting.reports.expense: Aufwand
+accounting.reports.expense_total: Summe Aufwand
+accounting.reports.private: Privat
+accounting.reports.private_total: Saldo Privat (Entnahmen abzüglich Einlagen)
+accounting.reports.result.total: Ergebnis
+accounting.reports.result.year_to_date: "Januar bis %month%"
+accounting.reports.result.previous_year: "Gleicher Zeitraum %year%"
+accounting.reports.result.hint: "Welche Konten hier stehen, folgt aus ihrer Kontoart in den Einstellungen des Journals: Erlös oder Aufwand; Konten mit dem Häkchen Privatkonto stehen getrennt darunter. Die Beträge sind netto; negative Beträge sind Erstattungen oder Gutschriften. Abschlussbuchungen der Steuerberatung wie Abschreibungen oder pauschale Privatanteile sind erst enthalten, wenn sie gebucht sind."
+accounting.reports.vat.output: Umsatzsteuer
+accounting.reports.vat.input: Vorsteuer
+accounting.reports.vat.rate: Steuersatz
+accounting.reports.vat.base: Netto
+accounting.reports.vat.tax: Steuer
+accounting.reports.vat.none: Keine Buchungen
+accounting.reports.vat.no_rate: Ohne Steuersatz
+accounting.reports.vat.tax_free: "0 % (steuerfrei)"
+accounting.reports.vat.balance: Saldo
+accounting.reports.vat.payable: Zahllast
+accounting.reports.vat.refund: Erstattung
+accounting.reports.vat.unassigned: "{1}Eine Buchung hat einen Steuersatz, aber weder ein Erlös- noch ein Aufwandskonto; ihre Steuer ist nicht enthalten.|]1,Inf[%count% Buchungen haben einen Steuersatz, aber weder ein Erlös- noch ein Aufwandskonto; ihre Steuer ist nicht enthalten."
+accounting.reports.vat.hint: "Die Steuer ist aus den Bruttobeträgen und Steuersätzen der Buchungen berechnet. Sonderfälle wie Reverse Charge stehen nicht eigens da; prüf die Anmeldung mit deiner Steuerberatung."
+accounting.reports.income.income: Einnahmen
+accounting.reports.income.output_tax: Vereinnahmte Umsatzsteuer
+accounting.reports.income.income_total: Summe Einnahmen
+accounting.reports.income.expenses: Ausgaben
+accounting.reports.income.input_tax: Gezahlte Vorsteuer
+accounting.reports.income.expenses_total: Summe Ausgaben
+accounting.reports.income.surplus: Überschuss
+accounting.reports.income.deficit: Verlust
+accounting.reports.income.hint: "Grundlage ist das Buchungsdatum. Privatkonten stehen unter dem Überschuss und ändern ihn nicht. Abschreibungen, pauschale Privatanteile und Steuerzahlungen auf Verbindlichkeitskonten sind erst enthalten, wenn sie als Erlös oder Aufwand gebucht sind."
+accounting.reports.bwa.line.sales: 'Umsatzerlöse'
+accounting.reports.bwa.line.inventory_change: 'Bestandsveränderungen'
+accounting.reports.bwa.line.own_work: 'Aktivierte Eigenleistungen'
+accounting.reports.bwa.line.total_output: 'Gesamtleistung'
+accounting.reports.bwa.line.materials: 'Material- und Wareneinkauf'
+accounting.reports.bwa.line.gross_profit: 'Rohertrag'
+accounting.reports.bwa.line.other_operating_income: 'Sonstige betriebliche Erlöse'
+accounting.reports.bwa.line.operating_gross_profit: 'Betrieblicher Rohertrag'
+accounting.reports.bwa.line.personnel: 'Personalkosten'
+accounting.reports.bwa.line.premises: 'Raumkosten'
+accounting.reports.bwa.line.operating_taxes: 'Betriebliche Steuern'
+accounting.reports.bwa.line.insurance: 'Versicherungen und Beiträge'
+accounting.reports.bwa.line.special_costs: 'Besondere Kosten'
+accounting.reports.bwa.line.vehicles: 'Fahrzeugkosten (ohne Steuer)'
+accounting.reports.bwa.line.advertising_travel: 'Werbe- und Reisekosten'
+accounting.reports.bwa.line.goods_delivery: 'Kosten der Warenabgabe'
+accounting.reports.bwa.line.depreciation: 'Abschreibungen'
+accounting.reports.bwa.line.repairs: 'Reparatur und Instandhaltung'
+accounting.reports.bwa.line.other_costs: 'Sonstige Kosten'
+accounting.reports.bwa.line.total_costs: 'Gesamtkosten'
+accounting.reports.bwa.line.operating_result: 'Betriebsergebnis'
+accounting.reports.bwa.line.interest_expense: 'Zinsaufwand'
+accounting.reports.bwa.line.other_neutral_expense: 'Sonstige neutrale Aufwendungen'
+accounting.reports.bwa.line.neutral_expense: 'Neutraler Aufwand'
+accounting.reports.bwa.line.interest_income: 'Zinserträge'
+accounting.reports.bwa.line.other_neutral_income: 'Sonstige neutrale Erträge'
+accounting.reports.bwa.line.imputed_costs: 'Verrechnete kalkulatorische Kosten'
+accounting.reports.bwa.line.neutral_income: 'Neutraler Ertrag'
+accounting.reports.bwa.line.unassigned: 'Kontenklasse unbesetzt'
+accounting.reports.bwa.line.result_before_taxes: 'Ergebnis vor Steuern'
+accounting.reports.bwa.line.income_taxes: 'Steuern vom Einkommen und Ertrag'
+accounting.reports.bwa.line.provisional_result: 'Vorläufiges Ergebnis'
+accounting.reports.bwa.title: 'Betriebswirtschaftliche Auswertung'
+accounting.reports.bwa.intro: "Erlöse und Kosten des Zeitraums und des bisherigen Jahres, aufgebaut wie die Standard-BWA von DATEV, mit dem Anteil jeder Zeile an der Gesamtleistung und an den Gesamtkosten."
+accounting.reports.bwa.share_output: '% Gesamtleistung'
+accounting.reports.bwa.share_costs: '% Gesamtkosten'
+accounting.reports.bwa.hint: "Welche Zeile ein Konto bekommt, folgt den Kontenbereichen des Kontenrahmens (SKR03 oder SKR04); DATEV ordnet einzelne Konten anders zu. Erlös- und Aufwandskonten außerhalb dieser Bereiche stehen unter Kontenklasse unbesetzt. Beträge sind netto, Privatkonten sind nicht enthalten."
+accounting.reports.susa.title: 'Summen- und Saldenliste'
+accounting.reports.susa.intro: "Jedes Konto mit Eröffnungswert, Soll und Haben im Zeitraum und seit Januar und seinem Saldo. Die Umsatzsteuer steht auf den Steuerkonten, Erlöse und Aufwand netto."
+accounting.reports.susa.opening: EB-Wert
+accounting.reports.susa.period_debit: "Soll %period%"
+accounting.reports.susa.period_credit: "Haben %period%"
+accounting.reports.susa.ytd_debit: "Soll %range%"
+accounting.reports.susa.ytd_credit: "Haben %range%"
+accounting.reports.susa.balance: Saldo
+accounting.reports.susa.class: "Kontenklasse %class%"
+accounting.reports.susa.class_none: 'Ohne Kontonummer'
+accounting.reports.susa.output_tax: "Umsatzsteuer %rate%"
+accounting.reports.susa.input_tax: "Vorsteuer %rate%"
+accounting.reports.susa.class_total: 'Summe Klasse'
+accounting.reports.susa.total: Summe
+accounting.reports.susa.hint: "Die EB-Werte stammen aus den Eröffnungsbuchungen. Ein Saldo ist ein Soll-Saldo (S) oder ein Haben-Saldo (H)."

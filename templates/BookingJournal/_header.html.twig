@@ -1,6 +1,6 @@
 {# Header of the journal's two views (months, year table): the receipt proposals of the AI
    assistant, adding - a month, the opening balance or entries from a bank statement - and the
-   settings at the right end. On touch screens adding sits behind the round button. #}
+   reports and settings at the right end. On touch screens adding sits behind the round button. #}
 {% set addItems %}
     <li>
         <button type="button" class="dropdown-item"
@@ -46,6 +46,8 @@
             {{ addItems }}
         </ul>
     </div>
+    <twig:IconButton icon="chart-bar" :label="'accounting.reports.title'|trans"
+                     :href="path('journal.reports', {'year': year ?? currentYear ?? null})" data-journal-reports-link/>
     <twig:IconButton icon="cog" :label="'accounting.settings.title'|trans" :href="path('journal.settings.index')"/>
 </twig:PageHeader>
 

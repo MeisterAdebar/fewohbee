@@ -51,6 +51,11 @@ class AccountingAccountType extends AbstractType
                 'label' => 'accounting.accounts.is_opening_balance',
                 'required' => false,
             ])
+            ->add('isPrivateAccount', CheckboxType::class, [
+                'label' => 'accounting.accounts.is_private',
+                'required' => false,
+                'help' => 'accounting.accounts.is_private.help',
+            ])
             ->add('isAutoAccount', CheckboxType::class, [
                 'label' => 'accounting.accounts.is_auto',
                 'required' => false,

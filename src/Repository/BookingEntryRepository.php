@@ -380,6 +380,69 @@ class BookingEntryRepository extends ServiceEntityRepository
     }
 
     /**
+     * Gross amounts of a year summed per month (of the entry's batch), debit account, credit
+     * account and tax rate: the basis of the journal reports. Ids are null where an entry has
+     * no account or tax rate.
+     *
+     * @return list<array{month: int, debitId: int|null, creditId: int|null, taxRateId: int|null, amount: string, entries: int}>
+     */
+    public function sumsForReports(int $year): array
+    {
+        $rows = $this->createQueryBuilder('e')
+            ->select(
+                'b.month AS month',
+                'IDENTITY(e.debitAccount) AS debitId',
+                'IDENTITY(e.creditAccount) AS creditId',
+                'IDENTITY(e.taxRate) AS taxRateId',
+                'SUM(e.amount) AS amount',
+                'COUNT(e.id) AS entries',
+            )
+            ->join('e.bookingBatch', 'b')
+            ->where('b.year = :year')
+            ->setParameter('year', $year)
+            ->groupBy('b.month', 'debitId', 'creditId', 'taxRateId')
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_map(static fn (array $row): array => [
+            'month' => (int) $row['month'],
+            'debitId' => null !== $row['debitId'] ? (int) $row['debitId'] : null,
+            'creditId' => null !== $row['creditId'] ? (int) $row['creditId'] : null,
+            'taxRateId' => null !== $row['taxRateId'] ? (int) $row['taxRateId'] : null,
+            'amount' => (string) $row['amount'],
+            'entries' => (int) $row['entries'],
+        ], $rows);
+    }
+
+    /**
+     * Entries of a year that book on the account on either side, in the batches of the given
+     * months, by date: what lies behind an amount of the journal reports.
+     *
+     * @return list<BookingEntry>
+     */
+    public function findByAccountInMonths(int $year, int $accountId, int $firstMonth, int $lastMonth): array
+    {
+        return $this->createQueryBuilder('e')
+            ->addSelect('da', 'ca', 't')
+            ->join('e.bookingBatch', 'b')
+            ->leftJoin('e.debitAccount', 'da')
+            ->leftJoin('e.creditAccount', 'ca')
+            ->leftJoin('e.taxRate', 't')
+            ->where('b.year = :year')
+            ->andWhere('b.month BETWEEN :first AND :last')
+            ->andWhere('da.id = :account OR ca.id = :account')
+            ->setParameter('year', $year)
+            ->setParameter('first', $firstMonth)
+            ->setParameter('last', $lastMonth)
+            ->setParameter('account', $accountId)
+            ->orderBy('e.date', \SortDirection::Ascending)
+            ->addOrderBy('e.documentNumber', \SortDirection::Ascending)
+            ->addOrderBy('e.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Returns the lowest document number used in the given batch's year, or 1 if no entries exist.
      */
     public function getMinDocumentNumber(BookingBatch $batch): int

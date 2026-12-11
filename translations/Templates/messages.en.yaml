@@ -9,6 +9,7 @@ TEMPLATE_RESERVATION_EMAIL: Email template for reservations
 TEMPLATE_RESERVATION_PDF: PDF template for reservations
 TEMPLATE_OPERATIONS_PDF: PDF template for operations reports
 TEMPLATE_REGISTRATION_PDF: PDF registration form
+TEMPLATE_JOURNAL_REPORT_PDF: PDF template for journal reports
 templates.editor.operations.header_footer: Report header and footer
 templates.editor.operations.header_footer.desc: Standard header/footer with period and filters
 templates.editor.operations.reservations_table: All reservations in range
@@ -30,6 +31,19 @@ templates.operations.import.success: Templates imported.
 templates.operations.import.failed: No templates could be imported.
 templates.operations.import.already_present: Operations report templates already exist.
 templates.operations.import.missing_type: Template type for operations reports not found.
+templates.editor.journal_report.header_footer: Journal report header and footer
+templates.editor.journal_report.header_footer.desc: Period and creation time at the top, page numbers at the bottom
+templates.editor.journal_report.result: Result table
+templates.editor.journal_report.result.desc: Revenue and expenses per account and the result of the period
+templates.editor.journal_report.vat: Output VAT table
+templates.editor.journal_report.vat.desc: Output VAT per tax rate and the balance of the period
+templates.editor.journal_report.months: Months table
+templates.editor.journal_report.months.desc: Revenue, expenses and result of every booked month
+templates.journal_report.result: Result
+templates.journal_report.vat: VAT
+templates.journal_report.income: Income and expenses
+templates.journal_report.bwa: 'BWA (short-term income statement)'
+templates.journal_report.susa: 'Trial balance'
 templates.add: Add a template
 templates.fonts.open: Manage custom fonts
 templates.fonts.title: Custom PDF fonts
@@ -225,6 +239,10 @@ templates.preview.cashjournal.month: Journal month
 templates.preview.cashjournal.month.placeholder: '1-12'
 templates.preview.cashjournal.month.help: Enter the journal month as number from 1 to 12.
 templates.preview.cashjournal.notfound: "Journal period \"%value%\" not found. Showing sample data."
+templates.preview.journal_report.year: Year
+templates.preview.journal_report.period: Period
+templates.preview.journal_report.period.placeholder: 'y, q1-q4 or m1-m12'
+templates.preview.journal_report.period.help: "y for the whole year, q1 to q4 for a quarter, m1 to m12 for a month."
 templates.preview.gdpr.customer_id: Customer ID
 templates.preview.gdpr.customer_id.placeholder: e.g. 42
 templates.preview.gdpr.customer_id.help: Enter an existing customer ID or leave empty for latest/sample data.

@@ -59,6 +59,7 @@ class TemplatesFixtures extends Fixture implements FixtureGroupInterface
             ],
             'TEMPLATE_REGISTRATION_PDF' => $this->templatesService->getRegistrationTemplateDefinitions(),
             'TEMPLATE_OPERATIONS_PDF' => $this->templatesService->getOperationsTemplateDefinitions(),
+            'TEMPLATE_JOURNAL_REPORT_PDF' => $this->templatesService->getJournalReportTemplateDefinitions(),
         ];
         $types = $manager->getRepository(TemplateType::class)->findAll();
         /* @var $type TemplateType */

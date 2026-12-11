@@ -1,0 +1,182 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ parent() }} - {{ 'accounting.reports.title'|trans }}{% endblock %}
+
+{% block page_title %}{{ 'accounting.reports.title'|trans }}{% endblock %}
+
+{# The overview of the journal reports: a few figures to read at a glance, the months as a chart,
+   the largest costs (each opens its entries) and what is still open. The PDF reports sit behind
+   the switch in the header. #}
+{% macro money(amount) %}{{ amount|number_format(2, ',', '.') }} €{% endmacro %}
+
+{% macro change(kpi, compareYear, goodWhenUp) %}
+    {% if kpi.change is not null %}
+        {% set up = kpi.change > 0 %}
+        {% set good = kpi.change == 0 or (up == goodWhenUp) %}
+        <span class="journal-kpi-change {{ good ? 'text-success' : 'text-danger' }}">
+            <i class="fas fa-arrow-{{ kpi.change == 0 ? 'right' : (up ? 'up' : 'down') }}" aria-hidden="true"></i>
+            {{ kpi.change > 0 ? '+' }}{{ kpi.change|number_format(1, ',', '.') }} %
+        </span>
+        <span class="text-body-secondary">{{ 'accounting.reports.dashboard.vs'|trans({'%year%': compareYear}) }}</span>
+    {% elseif kpi.previous is not null %}
+        <span class="text-body-secondary">{{ 'accounting.reports.dashboard.previous'|trans({'%year%': compareYear, '%amount%': kpi.previous|number_format(2, ',', '.') ~ ' €'}) }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% block content %}
+{% import _self as d %}
+<div class="container" data-controller="journal-dashboard"
+     data-journal-dashboard-chart-value="{{ dashboard.chart|json_encode }}"
+     data-journal-dashboard-labels-value="{{ {
+         revenue: 'accounting.reports.revenue'|trans,
+         expense: 'accounting.reports.expense'|trans,
+         previousRevenue: 'accounting.reports.dashboard.revenue_previous'|trans({'%year%': year - 1}),
+         previousExpense: 'accounting.reports.dashboard.expense_previous'|trans({'%year%': year - 1}),
+     }|json_encode }}">
+    <twig:PageHeader :title="'accounting.reports.title'|trans"
+                     :back="path('journal.overview', {'year': year})"
+                     :backLabel="'nav.journal'|trans">
+        {% include 'BookingJournal/_reports_views.html.twig' with {view: 'dashboard'} %}
+    </twig:PageHeader>
+
+    <form method="get" action="{{ path('journal.reports') }}" class="page-toolbar mb-3" data-journal-dashboard-target="form">
+        <select name="year" class="form-select w-auto" aria-label="{{ 'accounting.reports.year'|trans }}"
+                data-action="change->journal-dashboard#submit" data-journal-reports-year>
+            {% for y in years %}
+                <option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>
+            {% else %}
+                <option value="{{ year }}" selected>{{ year }}</option>
+            {% endfor %}
+        </select>
+        <select name="period" class="form-select w-auto" aria-label="{{ 'accounting.reports.period.label'|trans }}"
+                data-action="change->journal-dashboard#submit" data-journal-reports-period>
+            {% for kind, options in periods %}
+                <optgroup label="{{ ('accounting.reports.period.kind.' ~ kind)|trans }}">
+                    {% for key, label in options %}
+                        <option value="{{ key }}"{% if key == period %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </optgroup>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-secondary">{{ 'accounting.reports.refresh'|trans }}</button></noscript>
+    </form>
+
+    {% if not dashboard.hasEntries %}
+        <twig:EmptyState icon="chart-bar" :title="'accounting.reports.empty'|trans"/>
+    {% else %}
+        {% set kpis = dashboard.kpis %}
+        {% set compareYear = dashboard.compareYear %}
+        <div class="row g-3 mb-3" data-journal-dashboard-kpis>
+            {% for key, goodWhenUp in {result: true, revenue: true, expense: false} %}
+                <div class="col-6 col-lg-3">
+                    <div class="card h-100 journal-kpi" data-journal-kpi="{{ key }}">
+                        <div class="card-body">
+                            <div class="journal-kpi-label">{{ ('accounting.reports.dashboard.kpi.' ~ key)|trans }}</div>
+                            <div class="journal-kpi-value{{ key == 'result' and kpis.result.value < 0 ? ' text-danger' }}">{{ d.money(kpis[key].value) }}</div>
+                            <div class="journal-kpi-meta">{{ d.change(kpis[key], compareYear, goodWhenUp) }}</div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+            <div class="col-6 col-lg-3">
+                <div class="card h-100 journal-kpi" data-journal-kpi="vat">
+                    <div class="card-body">
+                        <div class="journal-kpi-label">{{ (dashboard.isRefund ? 'accounting.reports.dashboard.kpi.vat_refund' : 'accounting.reports.dashboard.kpi.vat')|trans }}</div>
+                        <div class="journal-kpi-value">{{ d.money(kpis.vat.value|abs) }}</div>
+                        <div class="journal-kpi-meta text-body-secondary">{{ 'accounting.reports.dashboard.kpi.vat_hint'|trans }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% if dashboard.compareUntil %}
+            <p class="small text-body-secondary mt-n2 mb-3">
+                {{ 'accounting.reports.dashboard.compare_until'|trans({'%year%': compareYear, '%month%': dashboard.compareUntil}) }}
+            </p>
+        {% endif %}
+
+        <div class="row g-3 mb-3">
+            <div class="col-lg-8">
+                <div class="card h-100">
+                    <div class="card-header"><h2 class="h6 mb-0">{{ 'accounting.reports.dashboard.months'|trans({'%year%': year}) }}</h2></div>
+                    <div class="card-body">
+                        <div class="journal-chart"><canvas data-journal-dashboard-target="chart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 d-flex flex-column gap-3">
+                {% if dashboard.balances is not empty %}
+                    <div class="card" data-journal-dashboard-balances>
+                        <div class="card-header"><h2 class="h6 mb-0">{{ 'accounting.reports.dashboard.balances'|trans({'%period%': dashboard.periodLabel}) }}</h2></div>
+                        <ul class="list-group list-group-flush">
+                            {% for balance in dashboard.balances %}
+                                <li class="list-group-item d-flex justify-content-between gap-2">
+                                    <span>{{ balance.label }}{% if not balance.hasOpening %} <i class="fas fa-info-circle text-body-secondary" title="{{ 'accounting.reports.dashboard.no_opening'|trans }}" aria-label="{{ 'accounting.reports.dashboard.no_opening'|trans }}"></i>{% endif %}</span>
+                                    <span class="text-nowrap fw-semibold{{ balance.balance < 0 ? ' text-danger' }}">{{ d.money(balance.balance) }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+                {% if dashboard.openMonths is not empty or dashboard.unassignedTaxCount > 0 %}
+                    <div class="card" data-journal-dashboard-hints>
+                        <div class="card-header"><h2 class="h6 mb-0">{{ 'accounting.reports.dashboard.hints'|trans }}</h2></div>
+                        <ul class="list-group list-group-flush small">
+                            {% if dashboard.openMonths is not empty %}
+                                <li class="list-group-item">
+                                    <i class="fas fa-lock-open text-warning me-1" aria-hidden="true"></i>
+                                    {% if dashboard.openMonths|length > 3 %}
+                                        {{ 'accounting.reports.open_months_count'|trans({'%count%': dashboard.openMonths|length}) }}
+                                    {% else %}
+                                        {{ 'accounting.reports.open_months'|trans({'%count%': dashboard.openMonths|length, '%months%': dashboard.openMonths|join(', ')}) }}
+                                    {% endif %}
+                                </li>
+                            {% endif %}
+                            {% if dashboard.unassignedTaxCount > 0 %}
+                                <li class="list-group-item">
+                                    <i class="fas fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>
+                                    {{ 'accounting.reports.vat.unassigned'|trans({'%count%': dashboard.unassignedTaxCount}) }}
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if dashboard.costs is not empty %}
+            <div class="card mb-3" data-journal-dashboard-costs>
+                <div class="card-header">
+                    <h2 class="h6 mb-0">{{ 'accounting.reports.dashboard.costs'|trans({'%period%': dashboard.periodLabel}) }}</h2>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for cost in dashboard.costs %}
+                        {% set label = cost.id ? cost.label : 'accounting.reports.dashboard.other_costs'|trans %}
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between gap-2">
+                                {% if cost.id %}
+                                    <a href="#" class="text-reset"
+                                       data-action="click->remote-dialog#open"
+                                       data-url="{{ path('journal.reports.account', {'id': cost.id, 'year': year, 'period': period}) }}"
+                                       data-title="{{ label }}" data-modal-size="lg"
+                                       data-journal-dashboard-cost="{{ cost.id }}">{{ label }}</a>
+                                {% else %}
+                                    <span class="text-body-secondary">{{ label }}</span>
+                                {% endif %}
+                                <span class="text-nowrap"><span class="text-body-secondary small me-2">{{ cost.share|number_format(1, ',', '.') }} %</span>{{ d.money(cost.amount) }}</span>
+                            </div>
+                            <div class="progress journal-cost-bar mt-1" role="presentation">
+                                <div class="progress-bar" style="width: {{ cost.share }}%"></div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <p class="small text-body-secondary">
+            <i class="fas fa-info-circle me-1" aria-hidden="true"></i>{{ 'accounting.reports.dashboard.hint'|trans }}
+            <a href="{{ path('journal.reports.documents', {'year': year, 'period': period}) }}">{{ 'accounting.reports.dashboard.to_documents'|trans }}</a>
+        </p>
+    {% endif %}
+</div>
+{% endblock %}

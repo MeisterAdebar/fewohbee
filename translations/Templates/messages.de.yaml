@@ -9,6 +9,7 @@ TEMPLATE_RESERVATION_EMAIL: 'E-Mail Vorlage für Reservierungen'
 TEMPLATE_RESERVATION_PDF: 'PDF Vorlage für Reservierungen'
 TEMPLATE_OPERATIONS_PDF: 'PDF Vorlage für Betriebsberichte'
 TEMPLATE_REGISTRATION_PDF: 'PDF Meldeschein'
+TEMPLATE_JOURNAL_REPORT_PDF: 'PDF Vorlage für Journalberichte'
 templates.editor.operations.header_footer: 'Kopf- und Fußzeile für Berichte'
 templates.editor.operations.header_footer.desc: 'Standard-Header/-Footer mit Zeitraum und Filtern'
 templates.editor.operations.reservations_table: 'Alle Reservierungen im Zeitraum'
@@ -30,6 +31,19 @@ templates.operations.import.success: 'Vorlagen wurden importiert.'
 templates.operations.import.failed: 'Vorlagen konnten nicht importiert werden.'
 templates.operations.import.already_present: 'Vorlagen für Betriebsberichte sind bereits vorhanden.'
 templates.operations.import.missing_type: 'Template-Typ für Betriebsberichte wurde nicht gefunden.'
+templates.editor.journal_report.header_footer: 'Kopf- und Fußzeile für Journalberichte'
+templates.editor.journal_report.header_footer.desc: 'Zeitraum und Erstellungszeit oben, Seitenzahlen unten'
+templates.editor.journal_report.result: 'Ergebnis (Tabelle)'
+templates.editor.journal_report.result.desc: 'Erlöse und Aufwand je Konto und das Ergebnis des Zeitraums'
+templates.editor.journal_report.vat: 'Umsatzsteuer (Tabelle)'
+templates.editor.journal_report.vat.desc: 'Umsatzsteuer je Steuersatz und die Zahllast des Zeitraums'
+templates.editor.journal_report.months: 'Monate (Tabelle)'
+templates.editor.journal_report.months.desc: 'Erlöse, Aufwand und Ergebnis jedes gebuchten Monats'
+templates.journal_report.result: Ergebnis
+templates.journal_report.vat: Umsatzsteuer
+templates.journal_report.income: 'Einnahmen und Ausgaben'
+templates.journal_report.bwa: 'BWA'
+templates.journal_report.susa: 'Summen- und Saldenliste'
 templates.add: 'Vorlage hinzufügen'
 templates.fonts.open: 'Eigene Schriften verwalten'
 templates.fonts.title: 'Eigene PDF-Schriften'
@@ -191,6 +205,10 @@ templates.preview.cashjournal.month: Monat
 templates.preview.cashjournal.month.placeholder: 1-12
 templates.preview.cashjournal.month.help: 'Monat numerisch von 1 bis 12 eingeben.'
 templates.preview.cashjournal.notfound: 'Buchungsperiode "%value%" nicht gefunden. Es werden Beispieldaten angezeigt.'
+templates.preview.journal_report.year: Jahr
+templates.preview.journal_report.period: Zeitraum
+templates.preview.journal_report.period.placeholder: 'y, q1-q4 oder m1-m12'
+templates.preview.journal_report.period.help: 'y für das ganze Jahr, q1 bis q4 für ein Quartal, m1 bis m12 für einen Monat.'
 templates.preview.gdpr.customer_id: Kunden-ID
 templates.preview.gdpr.customer_id.placeholder: 'z. B. 42'
 templates.preview.gdpr.customer_id.help: 'Eine vorhandene Kunden-ID eingeben oder leer lassen für neueste/Beispieldaten.'

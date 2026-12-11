@@ -139,6 +139,9 @@
                                         {% if account.autoAccount %}
                                             <span class="badge text-warning-emphasis bg-warning-subtle" title="{{ 'accounting.accounts.is_auto.help'|trans }}">{{ 'accounting.accounts.is_auto.badge'|trans }}</span>
                                         {% endif %}
+                                        {% if account.privateAccount %}
+                                            <span class="badge text-primary-emphasis bg-primary-subtle" title="{{ 'accounting.accounts.is_private.help'|trans }}">{{ 'accounting.accounts.is_private.badge'|trans }}</span>
+                                        {% endif %}
                                     </td>
                                     <td>
                                         <twig:IconButton icon="pen" :label="'button.edit'|trans"                                                data-action="click->journal-settings#openOffcanvas"                                                data-url="{{ path('journal.settings.accounts.edit', {'id': account.id}) }}"                                                data-offcanvas-title="{{ 'accounting.accounts.edit'|trans }}"/>

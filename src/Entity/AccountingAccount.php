@@ -65,6 +65,13 @@ class AccountingAccount
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     private bool $isAutoAccount = false;
 
+    /**
+     * Private withdrawals and deposits of the owner (SKR03 1800-1899, SKR04 2100-2199): never
+     * revenue or expense, the reports list them apart from the result.
+     */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $isPrivateAccount = false;
+
     #[ORM\Column(name: 'datev_sachverhalt_l_u_l', type: Types::SMALLINT, nullable: true)]
     #[Assert\Range(min: 0, max: 99)]
     private ?int $datevSachverhaltLuL = null;
@@ -191,6 +198,18 @@ class AccountingAccount
     public function setIsAutoAccount(bool $isAutoAccount): self
     {
         $this->isAutoAccount = $isAutoAccount;
+
+        return $this;
+    }
+
+    public function isPrivateAccount(): bool
+    {
+        return $this->isPrivateAccount;
+    }
+
+    public function setIsPrivateAccount(bool $isPrivateAccount): self
+    {
+        $this->isPrivateAccount = $isPrivateAccount;
 
         return $this;
     }

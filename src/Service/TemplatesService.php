@@ -434,6 +434,40 @@ class TemplatesService
     }
 
     /**
+     * Default definitions for journal report templates.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getJournalReportTemplateDefinitions(): array
+    {
+        return [
+            [
+                'file' => 'report_journal_result.html.twig',
+                'name' => 'templates.journal_report.result',
+                'isDefault' => true,
+            ],
+            [
+                'file' => 'report_journal_vat.html.twig',
+                'name' => 'templates.journal_report.vat',
+            ],
+            [
+                'file' => 'report_journal_income.html.twig',
+                'name' => 'templates.journal_report.income',
+            ],
+            [
+                'file' => 'report_journal_bwa.html.twig',
+                'name' => 'templates.journal_report.bwa',
+                'params' => ['orientation' => 'L'],
+            ],
+            [
+                'file' => 'report_journal_susa.html.twig',
+                'name' => 'templates.journal_report.susa',
+                'params' => ['orientation' => 'L'],
+            ],
+        ];
+    }
+
+    /**
      * Import templates from a remote base URL.
      *
      * @param array<int, array<string, mixed>> $entries

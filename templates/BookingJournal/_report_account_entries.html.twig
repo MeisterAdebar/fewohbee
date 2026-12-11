@@ -1,0 +1,32 @@
+{# The entries behind an account of the reports overview, shown in the shared dialog #}
+<p class="text-body-secondary small">{{ periodLabel }}</p>
+{% if entries is empty %}
+    <p class="text-body-secondary">{{ 'accounting.journal.entry.empty'|trans }}</p>
+{% else %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" data-journal-report-entries>
+            <thead>
+            <tr>
+                <th>{{ 'accounting.journal.entry.date'|trans }}</th>
+                <th class="text-end">{{ 'accounting.journal.entry.amount'|trans }}</th>
+                <th>{{ 'accounting.reports.dashboard.counter_account'|trans }}</th>
+                <th>{{ 'accounting.journal.entry.remark'|trans }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for entry in entries %}
+                {% set isDebit = entry.debitAccount and entry.debitAccount.id == account.id %}
+                {% set counter = isDebit ? entry.creditAccount : entry.debitAccount %}
+                <tr>
+                    <td class="text-nowrap">{{ entry.date|date('d.m.Y') }}</td>
+                    {# Debit adds to a cost account, credit takes away from it #}
+                    <td class="text-end text-nowrap">{{ isDebit ? '' : '-' }}{{ entry.amount|number_format(2, ',', '.') }}</td>
+                    <td>{{ counter ? counter.label : '-' }}</td>
+                    <td>{{ entry.remark ?? '' }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-body-secondary mt-2 mb-0">{{ 'accounting.reports.dashboard.entries_gross'|trans }}</p>
+{% endif %}

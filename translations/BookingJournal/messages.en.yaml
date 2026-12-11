@@ -83,6 +83,9 @@ accounting.accounts.is_opening_balance: This is the opening balance account
 accounting.accounts.is_auto: Automatic account (DATEV)
 accounting.accounts.is_auto.help: "For DATEV automatic accounts, DATEV derives the tax itself from the chart of accounts. The BU key is suppressed during export whenever this account (debit or credit) is involved. Typical: SKR03 8300/8400, SKR04 4300/4400, §13b accounts."
 accounting.accounts.is_auto.badge: Auto
+accounting.accounts.is_private: Private account
+accounting.accounts.is_private.help: "Private withdrawals and deposits of the owner, such as private taxes, private insurance or the private share of energy costs. They never count as revenue or expense; the reports list them apart from the result. Typical: SKR03 1800-1899, SKR04 2100-2199."
+accounting.accounts.is_private.badge: Private
 accounting.accounts.sachverhalt_lul: Sachverhalt L+L
 accounting.accounts.sachverhalt_lul.help: "DATEV code for column AQ, e.g. 7 = §13b EU service (Booking.com, Airbnb), 4 = §13b construction service, 1 = intra-community acquisition. Leave empty if not needed."
 accounting.accounts.funktion_lul: Function ext. L+L
@@ -282,6 +285,8 @@ preset.account.insurance: Insurance
 preset.account.maintenance: Maintenance
 preset.account.maintenance_cleaning: Maintenance / Cleaning
 preset.account.opening_balance: Opening balance
+preset.account.private_withdrawals: Private withdrawals
+preset.account.private_deposits: Private deposits
 preset.account.reverse_charge_eu_19: Reverse Charge EU 19% (Booking.com, Airbnb)
 preset.account.advance_payments_7: Advance payments received 7% VAT
 preset.account.advance_payments_19: Advance payments received 19% VAT
@@ -368,3 +373,137 @@ accounting.receipt_booking.error.tax_rate_missing: "Line %line%: no %rate% % VAT
 accounting.receipt_booking.error.month_closed: "The booking month %month%/%year% is closed."
 accounting.receipt_booking.warning.invoice_number_used: "Invoice number %number% is already used by an entry of %date%."
 accounting.receipt_booking.warning.possible_duplicate: "An entry over %amount% on account %account% already exists on %date%. If it is this payment, split it instead."
+
+# Reports
+accounting.reports.title: Reports
+accounting.reports.template: Report
+accounting.reports.year: Year
+accounting.reports.refresh: Refresh preview
+accounting.reports.download: Download PDF
+accounting.reports.preview: Preview
+accounting.reports.template_missing: "There is no template for journal reports yet. Add one in the template settings (type: PDF template for journal reports)."
+accounting.reports.to_templates: Go to templates
+accounting.reports.view.dashboard: Overview
+accounting.reports.view.documents: PDF reports
+accounting.reports.dashboard.kpi.result: Result
+accounting.reports.dashboard.kpi.revenue: Income (net)
+accounting.reports.dashboard.kpi.expense: Expenses (net)
+accounting.reports.dashboard.kpi.vat: VAT to put aside
+accounting.reports.dashboard.kpi.vat_refund: VAT refund
+accounting.reports.dashboard.kpi.vat_hint: Output VAT less input VAT
+accounting.reports.dashboard.vs: "vs. %year%"
+accounting.reports.dashboard.previous: "%year%: %amount%"
+accounting.reports.dashboard.compare_until: "Compared with %year% up to and including %month%, as this year is only booked up to then."
+accounting.reports.dashboard.months: "Income and expenses %year%"
+accounting.reports.dashboard.revenue_previous: "Income %year%"
+accounting.reports.dashboard.expense_previous: "Expenses %year%"
+accounting.reports.dashboard.balances: "Cash and bank at the end of %period%"
+accounting.reports.dashboard.no_opening: "No opening balance this year: the amount is only the change since January."
+accounting.reports.dashboard.hints: Please note
+accounting.reports.dashboard.costs: "Largest costs %period%"
+accounting.reports.dashboard.other_costs: Other costs
+accounting.reports.dashboard.counter_account: Contra account
+accounting.reports.dashboard.entries_gross: Gross amounts, as booked.
+accounting.reports.dashboard.hint: "All amounts without VAT, by entry date. Closing entries such as depreciation are only included once they are booked."
+accounting.reports.dashboard.to_documents: "Detailed reports as PDF: result, VAT, income and expenses, BWA, trial balance."
+accounting.reports.result.intro: "Revenue and expenses of the period per account, without VAT, compared with the year so far and the same period of the year before."
+accounting.reports.vat.intro: "Output VAT on revenue and input VAT on expenses of the period, per tax rate, as the basis for the VAT return."
+accounting.reports.income.intro: "Income and expenses of the whole year including VAT received and paid, as the basis for the profit statement of the tax return."
+accounting.reports.empty: No entries in this year yet
+accounting.reports.period.label: Period
+accounting.reports.period.year: Whole year
+accounting.reports.period.quarter: "Quarter %number%"
+accounting.reports.period.kind.year: Year
+accounting.reports.period.kind.quarter: Quarters
+accounting.reports.period.kind.month: Months
+accounting.reports.open_months: "{1}%months% is not closed yet; its figures may still change.|]1,Inf[%months% are not closed yet; their figures may still change."
+accounting.reports.open_months_count: "%count% months of this period are not closed yet; their figures may still change."
+accounting.reports.open: open
+accounting.reports.account: Account
+accounting.reports.month: Month
+accounting.reports.by_month: By month
+accounting.reports.total: Total
+accounting.reports.revenue: Revenue
+accounting.reports.revenue_total: Total revenue
+accounting.reports.expense: Expenses
+accounting.reports.expense_total: Total expenses
+accounting.reports.private: Private
+accounting.reports.private_total: Private balance (withdrawals minus deposits)
+accounting.reports.result.total: Result
+accounting.reports.result.year_to_date: "January to %month%"
+accounting.reports.result.previous_year: "Same period %year%"
+accounting.reports.result.hint: "Which accounts appear here follows their type in the journal settings: revenue or expense; accounts marked as private accounts are listed apart. Amounts are net; negative amounts are refunds or credit notes. Year-end entries of the tax advisor, such as depreciation or flat private shares, are only included once they are booked."
+accounting.reports.vat.output: Output VAT
+accounting.reports.vat.input: Input VAT
+accounting.reports.vat.rate: Tax rate
+accounting.reports.vat.base: Net amount
+accounting.reports.vat.tax: Tax
+accounting.reports.vat.none: No entries
+accounting.reports.vat.no_rate: Without tax rate
+accounting.reports.vat.tax_free: "0 % (tax-free)"
+accounting.reports.vat.balance: Balance
+accounting.reports.vat.payable: VAT payable
+accounting.reports.vat.refund: VAT refund
+accounting.reports.vat.unassigned: "{1}One entry has a tax rate but neither a revenue nor an expense account; its tax is not included.|]1,Inf[%count% entries have a tax rate but neither a revenue nor an expense account; their tax is not included."
+accounting.reports.vat.hint: "The tax is calculated from the gross amounts and tax rates of the entries. Special cases such as reverse charge are not shown separately; check the return with your tax advisor."
+accounting.reports.income.income: Income
+accounting.reports.income.output_tax: VAT received
+accounting.reports.income.income_total: Total income
+accounting.reports.income.expenses: Expenses
+accounting.reports.income.input_tax: Input VAT paid
+accounting.reports.income.expenses_total: Total expenses
+accounting.reports.income.surplus: Surplus
+accounting.reports.income.deficit: Deficit
+accounting.reports.income.hint: "Based on the entry date. Private accounts are listed below the surplus and do not change it. Depreciation, flat private shares and tax payments booked to liability accounts are only included once they are booked as revenue or expense."
+accounting.reports.bwa.line.sales: 'Sales'
+accounting.reports.bwa.line.inventory_change: 'Change in inventories'
+accounting.reports.bwa.line.own_work: 'Own work capitalised'
+accounting.reports.bwa.line.total_output: 'Total output'
+accounting.reports.bwa.line.materials: 'Materials and goods'
+accounting.reports.bwa.line.gross_profit: 'Gross profit'
+accounting.reports.bwa.line.other_operating_income: 'Other operating income'
+accounting.reports.bwa.line.operating_gross_profit: 'Operating gross profit'
+accounting.reports.bwa.line.personnel: 'Personnel costs'
+accounting.reports.bwa.line.premises: 'Premises costs'
+accounting.reports.bwa.line.operating_taxes: 'Operating taxes'
+accounting.reports.bwa.line.insurance: 'Insurance and contributions'
+accounting.reports.bwa.line.special_costs: 'Special costs'
+accounting.reports.bwa.line.vehicles: 'Vehicle costs (excl. tax)'
+accounting.reports.bwa.line.advertising_travel: 'Advertising and travel costs'
+accounting.reports.bwa.line.goods_delivery: 'Costs of goods delivery'
+accounting.reports.bwa.line.depreciation: 'Depreciation'
+accounting.reports.bwa.line.repairs: 'Repairs and maintenance'
+accounting.reports.bwa.line.other_costs: 'Other costs'
+accounting.reports.bwa.line.total_costs: 'Total costs'
+accounting.reports.bwa.line.operating_result: 'Operating result'
+accounting.reports.bwa.line.interest_expense: 'Interest expense'
+accounting.reports.bwa.line.other_neutral_expense: 'Other non-operating expenses'
+accounting.reports.bwa.line.neutral_expense: 'Non-operating expenses'
+accounting.reports.bwa.line.interest_income: 'Interest income'
+accounting.reports.bwa.line.other_neutral_income: 'Other non-operating income'
+accounting.reports.bwa.line.imputed_costs: 'Offset imputed costs'
+accounting.reports.bwa.line.neutral_income: 'Non-operating income'
+accounting.reports.bwa.line.unassigned: 'Unassigned account class'
+accounting.reports.bwa.line.result_before_taxes: 'Result before taxes'
+accounting.reports.bwa.line.income_taxes: 'Taxes on income'
+accounting.reports.bwa.line.provisional_result: 'Provisional result'
+accounting.reports.bwa.title: Short-term income statement
+accounting.reports.bwa.intro: "Revenue and costs of the period and of the year so far, laid out like the standard BWA of DATEV, with the share of each line in the total output and in the total costs."
+accounting.reports.bwa.share_output: "% of output"
+accounting.reports.bwa.share_costs: "% of costs"
+accounting.reports.bwa.hint: "Which line an account belongs to follows the number ranges of the chart (SKR03 or SKR04); DATEV assigns some accounts differently. Revenue and expense accounts outside these ranges are listed under unassigned account class. Amounts are net; private accounts are not included."
+accounting.reports.susa.title: Trial balance
+accounting.reports.susa.intro: "Every account with its opening value, its debits and credits in the period and from January on, and its balance. VAT is shown on the tax accounts, revenue and expenses net."
+accounting.reports.susa.opening: Opening value
+accounting.reports.susa.period_debit: "Debit %period%"
+accounting.reports.susa.period_credit: "Credit %period%"
+accounting.reports.susa.ytd_debit: "Debit %range%"
+accounting.reports.susa.ytd_credit: "Credit %range%"
+accounting.reports.susa.balance: Balance
+accounting.reports.susa.class: "Account class %class%"
+accounting.reports.susa.class_none: Without account number
+accounting.reports.susa.output_tax: "Output VAT %rate%"
+accounting.reports.susa.input_tax: "Input VAT %rate%"
+accounting.reports.susa.class_total: Total of class
+accounting.reports.susa.total: Total
+accounting.reports.susa.hint: "Opening values come from the opening balance entries. A balance is a debit balance (S) or a credit balance (H)."

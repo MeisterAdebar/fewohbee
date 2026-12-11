@@ -225,6 +225,7 @@ class FirstRunCommand extends Command
             'TEMPLATE_GDPR_PDF' => 'fa-file-pdf',
             'TEMPLATE_OPERATIONS_PDF' => 'fa-file-pdf',
             'TEMPLATE_REGISTRATION_PDF' => 'fa-file-pdf',
+            'TEMPLATE_JOURNAL_REPORT_PDF' => 'fa-file-pdf',
         ];
 
         foreach ($definitions as $name => $icon) {

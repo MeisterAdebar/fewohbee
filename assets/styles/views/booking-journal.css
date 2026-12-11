@@ -194,3 +194,40 @@
     box-shadow: var(--feb-shadow-md);
     font-size: var(--feb-font-size-sm);
 }
+
+/* Reports overview: key figures at the top, a chart, the largest costs */
+.journal-kpi-label {
+    color: var(--bs-secondary-color);
+    font-size: var(--feb-font-size-sm);
+}
+
+.journal-kpi-value {
+    font-size: 1.5rem;
+    font-weight: var(--feb-font-weight-strong);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.journal-kpi-meta {
+    font-size: var(--feb-font-size-sm);
+}
+
+.journal-kpi-change {
+    font-weight: var(--feb-font-weight-strong);
+    white-space: nowrap;
+}
+
+.journal-chart {
+    position: relative;
+    height: clamp(16rem, 38vh, 24rem);
+}
+
+.journal-cost-bar {
+    height: .25rem;
+}
+
+@media (max-width: 575.98px) {
+    .journal-kpi-value {
+        font-size: 1.15rem;
+    }
+}

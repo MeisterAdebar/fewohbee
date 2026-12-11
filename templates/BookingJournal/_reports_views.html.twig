@@ -1,0 +1,13 @@
+{# Switch between the overview and the PDF reports of the journal; year and period go along.
+   view: 'dashboard' or 'documents' #}
+{% set query = {'year': year, 'period': period} %}
+{% set dashboardLabel = 'accounting.reports.view.dashboard'|trans %}
+{% set documentsLabel = 'accounting.reports.view.documents'|trans %}
+<div class="btn-group view-switch" role="group" aria-label="{{ 'accounting.journal.view.label'|trans }}">
+    <a href="{{ path('journal.reports', query) }}" class="btn btn-secondary{{ view == 'dashboard' ? ' active' }}"
+       {% if view == 'dashboard' %}aria-current="page"{% endif %} title="{{ dashboardLabel }}" data-journal-reports-view="dashboard">
+        <i class="fas fa-gauge-high" aria-hidden="true"></i><span class="d-none d-sm-inline ms-1">{{ dashboardLabel }}</span></a>
+    <a href="{{ path('journal.reports.documents', query) }}" class="btn btn-secondary{{ view == 'documents' ? ' active' }}"
+       {% if view == 'documents' %}aria-current="page"{% endif %} title="{{ documentsLabel }}" data-journal-reports-view="documents">
+        <i class="fas fa-file-pdf" aria-hidden="true"></i><span class="d-none d-sm-inline ms-1">{{ documentsLabel }}</span></a>
+</div>

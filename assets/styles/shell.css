@@ -220,6 +220,16 @@
     border-top: 1px solid var(--feb-border);
 }
 
+/* Frosted where the browser can blur what lies below: the page scrolling under the bar shows
+   through as colour only. Mostly opaque with a strong blur, so the entries stay calm to read. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .app-bottomnav {
+        background-color: rgba(var(--feb-surface-rgb), .78);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        backdrop-filter: blur(20px) saturate(180%);
+    }
+}
+
 .app-bottomnav-item {
     display: flex;
     flex: 1 1 0;

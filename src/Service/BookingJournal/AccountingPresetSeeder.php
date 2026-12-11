@@ -22,7 +22,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @phpstan-type AccountDefinition array{
  *     number: string, nameKey: string, type: string,
- *     isCash?: bool, isBank?: bool, isOpening?: bool, isAuto?: bool,
+ *     isCash?: bool, isBank?: bool, isOpening?: bool, isAuto?: bool, isPrivate?: bool,
  *     datevSachverhaltLuL?: int, datevFunktionsergaenzungLuL?: int
  * }
  * @phpstan-type TaxRateDefinition array{
@@ -69,6 +69,7 @@ class AccountingPresetSeeder
             $account->setIsBankAccount($def['isBank'] ?? false);
             $account->setIsOpeningBalanceAccount($def['isOpening'] ?? false);
             $account->setIsAutoAccount($def['isAuto'] ?? false);
+            $account->setIsPrivateAccount($def['isPrivate'] ?? false);
             $account->setDatevSachverhaltLuL($def['datevSachverhaltLuL'] ?? null);
             $account->setDatevFunktionsergaenzungLuL($def['datevFunktionsergaenzungLuL'] ?? null);
             $account->setIsSystemDefault(true);
@@ -189,6 +190,9 @@ class AccountingPresetSeeder
             ['number' => '6300', 'nameKey' => 'preset.account.other_operating_expenses', 'type' => AccountingAccount::TYPE_EXPENSE],
             ['number' => '4200', 'nameKey' => 'preset.account.premises', 'type' => AccountingAccount::TYPE_EXPENSE],
             ['number' => '4360', 'nameKey' => 'preset.account.insurance', 'type' => AccountingAccount::TYPE_EXPENSE],
+            // Private accounts belong to the equity side
+            ['number' => '1800', 'nameKey' => 'preset.account.private_withdrawals', 'type' => AccountingAccount::TYPE_LIABILITY, 'isPrivate' => true],
+            ['number' => '1890', 'nameKey' => 'preset.account.private_deposits', 'type' => AccountingAccount::TYPE_LIABILITY, 'isPrivate' => true],
             ['number' => '9000', 'nameKey' => 'preset.account.opening_balance', 'type' => AccountingAccount::TYPE_LIABILITY, 'isOpening' => true],
         ];
     }
@@ -219,6 +223,8 @@ class AccountingPresetSeeder
             ['number' => '6300', 'nameKey' => 'preset.account.other_operating_expenses', 'type' => AccountingAccount::TYPE_EXPENSE],
             ['number' => '6310', 'nameKey' => 'preset.account.rent_real_estate', 'type' => AccountingAccount::TYPE_EXPENSE],
             ['number' => '6330', 'nameKey' => 'preset.account.cleaning', 'type' => AccountingAccount::TYPE_EXPENSE],
+            ['number' => '2100', 'nameKey' => 'preset.account.private_withdrawals', 'type' => AccountingAccount::TYPE_LIABILITY, 'isPrivate' => true],
+            ['number' => '2180', 'nameKey' => 'preset.account.private_deposits', 'type' => AccountingAccount::TYPE_LIABILITY, 'isPrivate' => true],
             ['number' => '9000', 'nameKey' => 'preset.account.opening_balance', 'type' => AccountingAccount::TYPE_LIABILITY, 'isOpening' => true],
         ];
     }
