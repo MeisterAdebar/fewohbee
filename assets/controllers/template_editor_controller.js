@@ -21,7 +21,9 @@ import { syntaxHighlighting, defaultHighlightStyle, bracketMatching } from '@cod
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { templateAutocomplete } from '../js/template-autocomplete.js';
-import { enablePopovers, enableTooltips, disposeTooltips } from '../js/utils.js';
+import { enablePopovers } from '../js/utils.js';
+import { editLink } from '../js/editor-link.js';
+import { send } from '../js/http.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -456,14 +458,12 @@ export default class extends Controller {
         this.updatePaymentMeansVisibility();
         this.updateImageUploadAvailability();
         // Without this the help icons only showed the browser's native title on hover, never on touch
-        enableTooltips(this.element);
         this.showEditTab();
         this.refreshToolbarState();
         this.previewPdfObjectUrl = null;
     }
 
     disconnect() {
-        disposeTooltips(this.element);
         if (this.editorInstance) {
             this.editorInstance.destroy();
         }
@@ -556,11 +556,7 @@ export default class extends Controller {
     async renderHtmlPreview() {
         const formData = this.buildPreviewFormData();
         try {
-            const response = await fetch(this.previewRenderUrl, {
-                method: 'POST',
-                body: formData,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            const response = await send(this.previewRenderUrl, { method: 'POST', data: formData });
             if (!response.ok) {
                 await this.applyPreviewErrorFromResponse(response);
                 return;
@@ -591,11 +587,7 @@ export default class extends Controller {
         }
 
         try {
-            const warningResponse = await fetch(this.previewRenderUrl, {
-                method: 'POST',
-                body: this.buildPreviewFormData(),
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            const warningResponse = await send(this.previewRenderUrl, { method: 'POST', data: this.buildPreviewFormData() });
             if (warningResponse.ok) {
                 const warningPayload = await warningResponse.json();
                 this.applyPreviewWarning(warningPayload.warningText);
@@ -604,11 +596,7 @@ export default class extends Controller {
                 return;
             }
 
-            const response = await fetch(this.previewPdfUrl, {
-                method: 'POST',
-                body: this.buildPreviewFormData(),
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            const response = await send(this.previewPdfUrl, { method: 'POST', data: this.buildPreviewFormData() });
             if (!response.ok) {
                 await this.applyPreviewErrorFromResponse(response);
                 return;
@@ -949,6 +937,7 @@ export default class extends Controller {
             bullets: 'i18nBullets',
             ordered: 'i18nOrdered',
             link: 'i18nLink',
+            linkPrompt: 'i18nLinkPrompt',
             table: 'i18nTable',
             image: 'i18nImage',
             imageEmailUnsupported: 'i18nImageEmailUnsupported',
@@ -1113,7 +1102,7 @@ export default class extends Controller {
         }
         const url = this.snippetsUrlTemplate.replace('placeholder', typeId);
         try {
-            const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const response = await send(url);
             if (!response.ok) {
                 this.snippets = [];
             } else {
@@ -1190,7 +1179,7 @@ export default class extends Controller {
             url += '?exclude=' + this.currentTemplateId;
         }
         try {
-            const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const response = await send(url);
             if (!response.ok) {
                 return;
             }
@@ -1356,11 +1345,7 @@ export default class extends Controller {
         if (!this.editorInstance || this.isCodeMode()) {
             return;
         }
-        const url = window.prompt('URL');
-        if (!url) {
-            return;
-        }
-        this.editorInstance.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+        editLink(this.editorInstance, this.getToolbarI18n('linkPrompt', 'URL'));
     }
 
     addTable() {
@@ -1565,9 +1550,7 @@ export default class extends Controller {
         }
 
         try {
-            const response = await fetch(url, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            const response = await send(url);
             if (!response.ok) {
                 return null;
             }
@@ -1905,11 +1888,7 @@ export default class extends Controller {
         try {
             const formData = new FormData();
             formData.append('file', file);
-            const response = await fetch(this.uploadUrl, {
-                method: 'POST',
-                body: formData,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            const response = await send(this.uploadUrl, { method: 'POST', data: formData });
             if (!response.ok) {
                 return;
             }

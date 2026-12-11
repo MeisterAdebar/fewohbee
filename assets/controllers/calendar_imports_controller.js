@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { disposeTooltips, enableDeletePopover, enableTooltips } from '../js/utils.js';
+import { enableDeletePopover } from '../js/utils.js';
+import { send } from '../js/http.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -13,11 +14,6 @@ export default class extends Controller {
     connect() {
         enableDeletePopover();
         this.element.querySelectorAll('[data-calendar-imports-filter]').forEach((section) => this.renderTerms(section));
-        enableTooltips(this.element);
-    }
-
-    disconnect() {
-        disposeTooltips(this.element);
     }
 
     showEdit(event) {
@@ -79,11 +75,7 @@ export default class extends Controller {
         body.append('_token', this.previewTokenValue);
 
         try {
-            const response = await fetch(this.previewUrlValue, {
-                method: 'POST',
-                headers: {'X-Requested-With': 'XMLHttpRequest'},
-                body,
-            });
+            const response = await send(this.previewUrlValue, { method: 'POST', data: body });
             const payload = await response.json();
             if (!response.ok || !payload.success) {
                 throw new Error(payload.message || this.genericError(section));

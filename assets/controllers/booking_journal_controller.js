@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Offcanvas } from 'bootstrap';
-import { enableDeletePopover, enableTooltips, disposeTooltips } from '../js/utils.js';
+import { enableDeletePopover } from '../js/utils.js';
+import { send } from '../js/http.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -10,12 +11,7 @@ export default class extends Controller {
 
     connect() {
         enableDeletePopover({ root: this.element });
-        enableTooltips(this.element);
         this._loadBatches();
-    }
-
-    disconnect() {
-        disposeTooltips(this.element);
     }
 
     yearChange() {
@@ -73,12 +69,8 @@ export default class extends Controller {
         if (!this.hasBatchTableTarget || !this.hasBatchesUrlValue) return;
 
         const year = this.hasYearSelectTarget ? this.yearSelectTarget.value : '';
-        const url = this.batchesUrlValue + '?year=' + encodeURIComponent(year) + '&page=' + encodeURIComponent(page);
-
         try {
-            const response = await fetch(url, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
+            const response = await send(this.batchesUrlValue, { data: { year, page } });
             this.batchTableTarget.innerHTML = await response.text();
         } catch {
             // silent
@@ -93,18 +85,14 @@ export default class extends Controller {
         const title = button.dataset.offcanvasTitle;
 
         this.offcanvasTitleTarget.textContent = title;
-        disposeTooltips(this.offcanvasBodyTarget);
         this.offcanvasBodyTarget.innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x text-muted"></i></div>';
 
         const offcanvas = Offcanvas.getOrCreateInstance(this.offcanvasTarget);
         offcanvas.show();
 
         try {
-            const response = await fetch(url, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
+            const response = await send(url);
             this.offcanvasBodyTarget.innerHTML = await response.text();
-            enableTooltips(this.offcanvasBodyTarget);
         } catch {
             this.offcanvasBodyTarget.innerHTML = '<div class="alert alert-danger">Error loading form.</div>';
         }

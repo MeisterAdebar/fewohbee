@@ -14,12 +14,13 @@
             </h2>
             <div id="collapseOne-{{ price.id }}" class="accordion-collapse collapse show" aria-labelledby="headingOne-{{ price.id }}" data-bs-parent="#accordion">
                 <div class="accordion-body">
-                    <div class="row">
-                        <label for="inputDescription" class="col-sm-4 col-form-label text-sm-end">{{ 'price.description'|trans }}
+                    {# mb-3: the language switch below moves up by its mt-n2, as under the fields of the form theme #}
+                    <div class="row mb-3">
+                        <label for="description-{{ price.id }}" class="col-sm-4 col-form-label text-sm-end">{{ 'price.description'|trans }}
                             *</label>
 
                         <div class="col-sm-8">
-                            <input type="text" class="form-control" name="description-{{ price.id }}"
+                            <input type="text" class="form-control" name="description-{{ price.id }}" id="description-{{ price.id }}"
                                    value="{{ price.description }}" required>
                         </div>
                     </div>
@@ -52,7 +53,7 @@
                     <div class="row">
                         <label for="revenue-account-{{ price.id }}" class="col-sm-4 col-form-label text-sm-end">
                             {{ 'price.revenue_account'|trans }}
-                            <span class="text-muted ms-1" style="cursor: help;"
+                            <span class="text-muted ms-1"
                                   tabindex="0"
                                   data-bs-container="body" data-bs-toggle="popover" data-bs-placement="top"
                                   data-bs-trigger="hover focus" data-bs-html="true"
@@ -413,7 +414,7 @@
         {% set isMiscPriceType = price.type != 2 %}
         {% set configuredTaxRates = taxRates|default([]) %}
         {% set hasTaxRates = configuredTaxRates|length > 0 %}
-        <div class="accordion-item" id="package-wrap-{{ price.id }}"{% if not isMiscPriceType %} style="display:none"{% endif %}>
+        <div class="accordion-item{% if not isMiscPriceType %} d-none{% endif %}" id="package-wrap-{{ price.id }}">
             <h2 class="accordion-header" id="headingFour-{{ price.id }}">
                 <button type="button" class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#collapseFour-{{ price.id }}" aria-expanded="false" aria-controls="collapseFour-{{ price.id }}">
                     {{ 'price.collapsable.group.4.description'|trans }}
@@ -456,7 +457,7 @@
                                         <th>{{ 'price.package.col.value'|trans }}</th>
                                         <th>
                                             {{ 'price.package.col.revenue_account'|trans }}
-                                            <span class="text-muted ms-1" style="cursor: help;"
+                                            <span class="text-muted ms-1"
                                                   tabindex="0"
                                                   data-bs-container="body" data-bs-toggle="popover" data-bs-placement="top"
                                                   data-bs-trigger="hover focus" data-bs-html="true"
@@ -464,7 +465,7 @@
                                         </th>
                                         <th class="text-start" colspan="2">
                                             {{ 'price.package.col.remainder'|trans }}
-                                            <span class="text-muted ms-1" style="cursor: help;"
+                                            <span class="text-muted ms-1"
                                                   tabindex="0"
                                                   data-bs-container="body" data-bs-toggle="popover" data-bs-placement="top"
                                                   data-bs-trigger="hover focus" data-bs-html="true"

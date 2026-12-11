@@ -6,6 +6,8 @@ namespace App\Service;
 
 use App\Entity\WebauthnCredential;
 use App\Repository\WebauthnCredentialRepository;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Webauthn\AttestationStatement\AttestationStatementSupportManager;
 use Webauthn\AttestationStatement\NoneAttestationStatementSupport;
@@ -32,9 +34,7 @@ use Webauthn\PublicKeyCredentialUserEntity;
  */
 class WebauthnService
 {
-    private SerializerInterface $serializer;
-    private AuthenticatorAttestationResponseValidator $attestationValidator;
-    private AuthenticatorAssertionResponseValidator $assertionValidator;
+    private SerializerInterface&DenormalizerInterface $serializer;
 
     /**
      * @param string $rpId   Relying Party ID (domain, e.g. "example.com")
@@ -44,23 +44,34 @@ class WebauthnService
         private readonly string $rpId,
         private readonly string $rpName,
         private readonly WebauthnCredentialRepository $credentialRepository,
+        private readonly ?RequestStack $requestStack = null,
     ) {
         // "none" attestation is sufficient for most use cases (no hardware certificate verification)
         $attestationManager = new AttestationStatementSupportManager([
             new NoneAttestationStatementSupport(),
         ]);
 
-        $this->serializer = new WebauthnSerializerFactory($attestationManager)->create();
+        $serializer = new WebauthnSerializerFactory($attestationManager)->create();
+        assert($serializer instanceof DenormalizerInterface);
+        $this->serializer = $serializer;
+    }
 
-        // Ceremony step managers validate all WebAuthn security checks
-        // (challenge, origin, signature, counter, …)
-        $ceremonyFactory = new CeremonyStepManagerFactory();
-        $this->attestationValidator = AuthenticatorAttestationResponseValidator::create(
-            $ceremonyFactory->creationCeremony()
-        );
-        $this->assertionValidator = AuthenticatorAssertionResponseValidator::create(
-            $ceremonyFactory->requestCeremony()
-        );
+    /**
+     * The ceremony steps that validate a browser's response (challenge, origin, signature,
+     * counter, …). The origin: by default its host has to be the RP ID, over https. Browsers allow
+     * passkeys over plain http for localhost only (a local installation, the test environment),
+     * on whatever port it runs; for the RP ID "localhost" the origin allowed is therefore exactly
+     * the one this request came to.
+     */
+    private function ceremonies(): CeremonyStepManagerFactory
+    {
+        $factory = new CeremonyStepManagerFactory();
+        $request = $this->requestStack?->getMainRequest();
+        if ('localhost' === $this->rpId && null !== $request) {
+            $factory->setAllowedOrigins([$request->getSchemeAndHttpHost()]);
+        }
+
+        return $factory;
     }
 
     /**
@@ -81,7 +92,7 @@ class WebauthnService
         );
 
         return PublicKeyCredentialCreationOptions::create(
-            rp: PublicKeyCredentialRpEntity::create(name: $this->rpName, id: $this->rpId),
+            rp: PublicKeyCredentialRpEntity::create(id: $this->rpId),
             user: $userEntity,
             challenge: random_bytes(32),
             pubKeyCredParams: [
@@ -133,7 +144,15 @@ class WebauthnService
      */
     public function serializeOptions(PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions $options): string
     {
-        return $this->serializer->serialize($options, 'json');
+        $json = $this->serializer->serialize($options, 'json');
+        if ($options instanceof PublicKeyCredentialCreationOptions && '' !== $this->rpName) {
+            $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+            $data['rp']['name'] = $this->rpName;
+
+            return json_encode($data, JSON_THROW_ON_ERROR);
+        }
+
+        return $json;
     }
 
     /**
@@ -141,7 +160,11 @@ class WebauthnService
      */
     public function deserializeCreationOptions(string $json): PublicKeyCredentialCreationOptions
     {
-        return $this->serializer->deserialize($json, PublicKeyCredentialCreationOptions::class, 'json');
+        $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        // The display name is needed by some browsers; verification uses the RP ID.
+        unset($data['rp']['name']);
+
+        return $this->serializer->denormalize($data, PublicKeyCredentialCreationOptions::class, 'json');
     }
 
     /**
@@ -172,7 +195,8 @@ class WebauthnService
         PublicKeyCredentialCreationOptions $options,
         string $host,
     ): CredentialRecord {
-        return $this->attestationValidator->check($response, $options, $host);
+        return AuthenticatorAttestationResponseValidator::create($this->ceremonies()->creationCeremony())
+            ->check($response, $options, $host);
     }
 
     /**
@@ -189,6 +213,7 @@ class WebauthnService
         string $host,
         ?string $userHandle = null,
     ): CredentialRecord {
-        return $this->assertionValidator->check($credentialRecord, $response, $options, $host, $userHandle);
+        return AuthenticatorAssertionResponseValidator::create($this->ceremonies()->requestCeremony())
+            ->check($credentialRecord, $response, $options, $host, $userHandle);
     }
 }

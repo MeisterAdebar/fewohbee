@@ -8,7 +8,9 @@ use App\Entity\Invoice;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\NoResultException;
-use Doctrine\ORM\Tools\Pagination\Paginator;
+use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
+use Doctrine\ORM\Tools\Pagination\Window;
+use Doctrine\ORM\Tools\Pagination\WindowPage;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -47,9 +49,9 @@ class InvoiceRepository extends ServiceEntityRepository
      * @param int|string $page Integer page number, including query-string values
      * @param int $limit
      *
-     * @return Paginator<Invoice>
+     * @return WindowPage<Invoice>
      */
-    public function findByFilter($search, $page = 1, $limit = 20)
+    public function findByFilter(string $search, int|string $page = 1, int $limit = 20): WindowPage
     {
         $q = $this
             ->createQueryBuilder('i')
@@ -58,12 +60,9 @@ class InvoiceRepository extends ServiceEntityRepository
             ->setParameter('search', '%'.$search.'%')
             ->addOrderBy('i.date', \SortDirection::Descending)
             ->addOrderBy('i.id', \SortDirection::Descending)
-            ->setFirstResult(($page - 1) * $limit)
-            ->setMaxResults($limit)
             ->getQuery();
-        $paginator = new Paginator($q, $fetchJoinCollection = false);
-
-        return $paginator;
+        return (new OffsetPaginator(fetchJoinCollection: false))
+            ->paginate($q, Window::fromPageNumberAndSize(max(1, (int) $page), $limit));
     }
 
     /**
@@ -81,8 +80,8 @@ class InvoiceRepository extends ServiceEntityRepository
             ->where('i.status IN (:status)')
             ->andWhere('i.date >= :start and i.date <= :end')
             ->setParameter('status', $status, ArrayParameterType::INTEGER)
-            ->setParameter('start', $start)
-            ->setParameter('end', $end)
+            ->setParameter('start', \DateTimeImmutable::createFromInterface($start))
+            ->setParameter('end', \DateTimeImmutable::createFromInterface($end))
         ;
         try {
             return $q->getQuery()->getResult();
@@ -108,8 +107,8 @@ class InvoiceRepository extends ServiceEntityRepository
             ->leftJoin('i.appartments', 'ia')
             ->andWhere('i.date >= :start')
             ->andWhere('i.date <= :end')
-            ->setParameter('start', $start)
-            ->setParameter('end', $end)
+            ->setParameter('start', \DateTimeImmutable::createFromInterface($start))
+            ->setParameter('end', \DateTimeImmutable::createFromInterface($end))
             ->orderBy('i.date', \SortDirection::Ascending)
             ->addOrderBy('i.id', \SortDirection::Ascending)
         ;

@@ -9,7 +9,10 @@ use App\Entity\BookingBatch;
 use App\Entity\BookingEntry;
 use App\Entity\TaxRate;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\Tools\Pagination\Paginator;
+use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
+use Doctrine\ORM\Tools\Pagination\Window;
+use Doctrine\ORM\Tools\Pagination\WindowPage;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -22,16 +25,26 @@ class BookingEntryRepository extends ServiceEntityRepository
         parent::__construct($registry, BookingEntry::class);
     }
 
-    /** @return Paginator<BookingEntry> */
-    public function findByBatch(BookingBatch $batch, string $search = '', int $page = 1, int $limit = 20, string $mode = 'all'): Paginator
+    /** @return WindowPage<BookingEntry> */
+    public function findByBatch(BookingBatch $batch, string $search = '', int $page = 1, int $limit = 20, string $mode = 'all'): WindowPage
+    {
+        return (new OffsetPaginator(fetchJoinCollection: false))
+            ->paginate($this->queryForBatch($batch, $search, $mode), Window::fromPageNumberAndSize(max(1, $page), $limit));
+    }
+
+    public function countByBatch(BookingBatch $batch, string $mode = 'all'): int
+    {
+        return (new OffsetPaginator(fetchJoinCollection: false))->getTotalCount($this->queryForBatch($batch, '', $mode));
+    }
+
+    private function queryForBatch(BookingBatch $batch, string $search, string $mode): QueryBuilder
     {
         $qb = $this->createQueryBuilder('e')
             ->where('e.bookingBatch = :batch')
             ->setParameter('batch', $batch)
             ->orderBy('e.date', \SortDirection::Ascending)
             ->addOrderBy('e.documentNumber', \SortDirection::Ascending)
-            ->setFirstResult(($page - 1) * $limit)
-            ->setMaxResults($limit);
+            ->addOrderBy('e.id', \SortDirection::Ascending);
 
         if ('cashbook' === $mode) {
             $qb->leftJoin('e.debitAccount', 'da')
@@ -52,7 +65,7 @@ class BookingEntryRepository extends ServiceEntityRepository
                 ->setParameter('search', '%'.$search.'%');
         }
 
-        return new Paginator($qb->getQuery(), false);
+        return $qb;
     }
 
     /**
@@ -189,6 +202,44 @@ class BookingEntryRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
 
         return (float) ($result ?? 0);
+    }
+
+    /**
+     * What each entry of the month changes in the cash or the bank account, in the order
+     * findByBatch() lists them; opening-balance entries are left out, as they are part of the
+     * opening balance. A transfer between two accounts of the same book nets to 0.
+     *
+     * @param 'cashbook'|'bankbook' $book
+     *
+     * @return array<int, float> entry id => delta
+     */
+    public function getBookDeltasByEntry(BookingBatch $batch, string $book): array
+    {
+        $flag = 'cashbook' === $book ? 'isCashAccount' : 'isBankAccount';
+
+        $rows = $this->createQueryBuilder('e')
+            ->select('e.id AS id, '
+                ."(CASE WHEN da.$flag = true THEN ABS(e.amount) ELSE 0 END) "
+                ."- (CASE WHEN ca.$flag = true THEN ABS(e.amount) ELSE 0 END) AS delta")
+            ->leftJoin('e.debitAccount', 'da')
+            ->leftJoin('e.creditAccount', 'ca')
+            ->where('e.bookingBatch = :batch')
+            ->andWhere("da.$flag = true OR ca.$flag = true")
+            ->andWhere('e.sourceType IS NULL OR e.sourceType != :opening')
+            ->setParameter('batch', $batch)
+            ->setParameter('opening', BookingEntry::SOURCE_OPENING_BALANCE)
+            ->orderBy('e.date', \SortDirection::Ascending)
+            ->addOrderBy('e.documentNumber', \SortDirection::Ascending)
+            ->addOrderBy('e.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getArrayResult();
+
+        $deltas = [];
+        foreach ($rows as $row) {
+            $deltas[(int) $row['id']] = (float) $row['delta'];
+        }
+
+        return $deltas;
     }
 
     /**

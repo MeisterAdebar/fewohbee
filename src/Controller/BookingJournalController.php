@@ -80,7 +80,8 @@ class BookingJournalController extends AbstractController
         $page = (int) $request->query->get('page', 1);
 
         $batches = $batchRepo->findByFilter($year, $page, self::PER_PAGE);
-        $pages = ceil($batches->count() / self::PER_PAGE);
+        $page = $batches->getPageNumber();
+        $pages = ceil($batches->getTotalCount() / self::PER_PAGE);
 
         $journalService->populateCashBalances(iterator_to_array($batches), $year);
 
@@ -171,7 +172,8 @@ class BookingJournalController extends AbstractController
         }
 
         $entries = $entryRepo->findByBatch($batch, $search, $page, self::PER_PAGE, $filter);
-        $pages = ceil($entries->count() / self::PER_PAGE);
+        $page = $entries->getPageNumber();
+        $pages = ceil($entries->getTotalCount() / self::PER_PAGE);
 
         $pdfTemplates = $em->getRepository(Template::class)->loadByTypeName(['TEMPLATE_CASHJOURNAL_PDF']);
 
@@ -183,6 +185,8 @@ class BookingJournalController extends AbstractController
             $bankOpeningBalance = $entryRepo->getBankOpeningBalance($batch);
             $bankClosingBalance = $bankOpeningBalance + $entryRepo->getBankBatchDelta($batch);
         }
+        // The balance after each entry, so it shows at every row whether the book goes negative
+        $runningBalances = 'all' === $filter ? [] : $journalService->getRunningBalances($batch, $filter);
 
         $batchDate = new \DateTimeImmutable(sprintf('%04d-%02d-01', $batch->getYear(), $batch->getMonth()));
         $previousBatchDate = $batchDate->modify('-1 month');
@@ -193,7 +197,7 @@ class BookingJournalController extends AbstractController
         // previous month, so the entries read on without a gap
         $previousBatchLastPage = null === $previousBatch
             ? 1
-            : max(1, (int) ceil($entryRepo->findByBatch($previousBatch, '', 1, self::PER_PAGE, $filter)->count() / self::PER_PAGE));
+            : max(1, (int) ceil($entryRepo->countByBatch($previousBatch, $filter) / self::PER_PAGE));
 
         return $this->render('BookingJournal/entries.html.twig', [
             'batch' => $batch,
@@ -203,6 +207,7 @@ class BookingJournalController extends AbstractController
             'entries' => $entries,
             'bankOpeningBalance' => $bankOpeningBalance,
             'bankClosingBalance' => $bankClosingBalance,
+            'runningBalances' => $runningBalances,
             'page' => $page,
             'pages' => $pages,
             'search' => $search,

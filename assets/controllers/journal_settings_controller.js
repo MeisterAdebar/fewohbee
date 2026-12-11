@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Offcanvas } from 'bootstrap';
-import { enableDeletePopover, enableTooltips, disposeTooltips } from '../js/utils.js';
+import { enableDeletePopover } from '../js/utils.js';
+import { send } from '../js/http.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -9,11 +10,6 @@ export default class extends Controller {
 
     connect() {
         enableDeletePopover({ root: this.element });
-        enableTooltips(this.element);
-    }
-
-    disconnect() {
-        disposeTooltips(this.element);
     }
 
     async openOffcanvas(event) {
@@ -30,9 +26,7 @@ export default class extends Controller {
         offcanvas.show();
 
         try {
-            const response = await fetch(url, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
+            const response = await send(url);
             this.offcanvasBodyTarget.innerHTML = await response.text();
         } catch {
             this.offcanvasBodyTarget.innerHTML = '<div class="alert alert-danger">Error loading form.</div>';

@@ -118,7 +118,7 @@
                 </div>
             {% endif %}
         </div>
-        {% if entries|length == 0 %}
+        {% if entries.totalCount == 0 %}
             <twig:EmptyState icon="book-open" :title="'accounting.journal.entry.empty'|trans"/>
         {% else %}
         <div class="table-responsive">
@@ -134,6 +134,7 @@
                     {% if book %}
                         <th class="text-end">{{ ('accounting.journal.' ~ book ~ '.incomes')|trans }}</th>
                         <th class="text-end">{{ ('accounting.journal.' ~ book ~ '.expenses')|trans }}</th>
+                        <th class="text-end">{{ ('accounting.journal.' ~ book ~ '.balance')|trans }}</th>
                         <th class="journal-account">{{ ('accounting.journal.' ~ book ~ '.counter_account')|trans }}</th>
                     {% else %}
                         <th class="text-end">{{ 'accounting.journal.entry.amount'|trans }}</th>
@@ -164,6 +165,18 @@
                             {% set isExpense = entry.creditAccount and attribute(entry.creditAccount, bookAccount) %}
                             <td class="text-end text-nowrap journal-amount">{% if isIncome %}<span class="cell-narrow">+ </span>{{ entry.amountFloat|abs|number_format(2, ',', '.') }}{% endif %}</td>
                             <td class="text-end text-nowrap journal-amount">{% if isExpense %}<span class="cell-narrow">− </span>{{ entry.amountFloat|abs|number_format(2, ',', '.') }}{% endif %}</td>
+                            {# The balance after this entry; in the cash book a balance below zero stands out, as cash can never go negative.
+                               Phones show it on the amount's line, after a word that says what it is, as the column head is gone. #}
+                            {% set balance = runningBalances[entry.id] ?? null %}
+                            {# Only the cash book warns: a bank account may go negative within its overdraft #}
+                            {% set balanceWarning = book == 'cashbook' and balance is not null and balance < 0 %}
+                            <td class="text-end text-nowrap journal-balance{{ balanceWarning ? ' text-danger fw-semibold' }}">
+                                {%- if balance is not null -%}
+                                    <span class="cell-narrow">{{ ('accounting.journal.' ~ book ~ '.balance')|trans }} </span>
+                                    {{- balance|number_format(2, ',', '.') -}}
+                                    {%- if balanceWarning %}<i class="fas fa-exclamation-triangle ms-1" title="{{ 'accounting.journal.cashbook.balance_negative'|trans }}" aria-hidden="true"></i><span class="visually-hidden"> {{ 'accounting.journal.cashbook.balance_negative'|trans }}</span>{% endif -%}
+                                {%- endif -%}
+                            </td>
                             <td class="cell-meta journal-account">
                                 <span class="cell-narrow">{{ ('accounting.journal.' ~ book ~ '.counter_account')|trans }} </span>
                                 {%- if isIncome and entry.creditAccount -%}
@@ -223,7 +236,7 @@
         {% endif %}
         {# The count of the whole month (within the chosen book and search), as in the other lists #}
         <div class="data-footer">
-            <span>{{ 'accounting.journal.batch.entries.count'|trans({'%count%': entries|length}) }}</span>
+            <span>{{ 'accounting.journal.batch.entries.count'|trans({'%count%': entries.totalCount}) }}</span>
             {% include 'paginator.html.twig' with { 'url': path('journal.batch.entries', {'id': batch.id, 'filter': filter}), 'search': search } %}
         </div>
     </div>

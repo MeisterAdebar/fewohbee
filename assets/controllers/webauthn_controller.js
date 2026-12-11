@@ -6,6 +6,7 @@ import {
     startAuthentication,
     WebAuthnAbortService,
 } from '@simplewebauthn/browser';
+import { send } from '../js/http.js';
 
 export default class extends Controller {
     static values = {
@@ -46,11 +47,7 @@ export default class extends Controller {
 
             const credential = await startRegistration({ optionsJSON: options });
 
-            const response = await fetch(this.resultUrlValue, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify(credential),
-            });
+            const response = await send(this.resultUrlValue, { method: 'POST', json: credential, headers: { Accept: 'application/json' } });
 
             if (!response.ok) {
                 this._dispatchEvent('webauthn:registration:verify:error', { response });
@@ -95,11 +92,7 @@ export default class extends Controller {
                 ...startOptions,
             });
 
-            const response = await fetch(this.resultUrlValue, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify(credential),
-            });
+            const response = await send(this.resultUrlValue, { method: 'POST', json: credential, headers: { Accept: 'application/json' } });
 
             if (!response.ok) {
                 this._dispatchEvent('webauthn:authentication:error', { response });
@@ -110,17 +103,18 @@ export default class extends Controller {
                 window.location.replace(this.successRedirectUriValue);
             }
         } catch (error) {
+            // A new ceremony replaced this one, e.g. the passkey button the one waiting for the
+            // browser's autofill (conditionalUi): not a failure
+            if (error?.name === 'AbortError') {
+                return;
+            }
             this._dispatchEvent('webauthn:authentication:error', { error });
         }
     }
 
     async _fetchOptions(body = {}) {
         try {
-            const response = await fetch(this.optionsUrlValue, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify(body),
-            });
+            const response = await send(this.optionsUrlValue, { method: 'POST', json: body, headers: { Accept: 'application/json' } });
 
             if (!response.ok) return false;
 

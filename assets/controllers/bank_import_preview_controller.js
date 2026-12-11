@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal, Tooltip } from 'bootstrap';
-import { enableDeletePopover, enableTooltips, disposeTooltips } from '../js/utils.js';
+import { enableDeletePopover } from '../js/utils.js';
+import { send } from '../js/http.js';
 
 /**
  * Inline editor for a bank-statement preview.
@@ -106,7 +107,6 @@ export default class extends Controller {
                 window.location.href = this.discardRedirectUrlValue;
             },
         });
-        enableTooltips(this.element);
         this.activeFilter = 'all';
         this.activeIdx = null;
         this.activeSortKey = null;
@@ -131,10 +131,6 @@ export default class extends Controller {
     _lineByIdx(idx) {
         const i = parseInt(idx, 10);
         return this._lines.find((line) => line.idx === i) ?? null;
-    }
-
-    disconnect() {
-        disposeTooltips(this.element);
     }
 
     // ── Per-line edits ────────────────────────────────────────────────
@@ -363,11 +359,7 @@ export default class extends Controller {
         body.set('value', value);
 
         try {
-            const res = await fetch(this._updateUrl(idx), {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body,
-            });
+            const res = await send(this._updateUrl(idx), { method: 'POST', data: body });
             if (!res.ok) throw new Error('http ' + res.status);
             const json = await res.json();
             const reloadAfterSave = field === 'invoiceNumber' && this._invoiceNumberChangeNeedsReload(idx);
@@ -397,11 +389,7 @@ export default class extends Controller {
         Object.entries(extra).forEach(([k, v]) => body.set(k, v));
 
         try {
-            const res = await fetch(this.bulkUrlValue, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body,
-            });
+            const res = await send(this.bulkUrlValue, { method: 'POST', data: body });
             if (!res.ok) throw new Error('http ' + res.status);
             // For bulk we just reload — many rows changed at once.
             window.location.reload();
@@ -623,11 +611,7 @@ export default class extends Controller {
         });
 
         try {
-            const res = await fetch(this._lineSubResourceUrl(this.activeIdx, 'split'), {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body,
-            });
+            const res = await send(this._lineSubResourceUrl(this.activeIdx, 'split'), { method: 'POST', data: body });
             if (!res.ok) throw new Error('http ' + res.status);
             // The whole row visualisation needs refreshing — easiest via reload.
             window.location.reload();
@@ -869,11 +853,7 @@ export default class extends Controller {
         body.set('scopeToBankAccount', this.ruleScopeTarget.checked ? '1' : '0');
 
         try {
-            const res = await fetch(this._lineSubResourceUrl(this.activeIdx, 'rule'), {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body,
-            });
+            const res = await send(this._lineSubResourceUrl(this.activeIdx, 'rule'), { method: 'POST', data: body });
             const json = await res.json();
             if (!res.ok) {
                 // eslint-disable-next-line no-alert
