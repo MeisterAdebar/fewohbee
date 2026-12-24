@@ -391,9 +391,8 @@ accounting.reports.view.documents: PDF reports
 accounting.reports.dashboard.kpi.result: Result
 accounting.reports.dashboard.kpi.revenue: Income (net)
 accounting.reports.dashboard.kpi.expense: Expenses (net)
-accounting.reports.dashboard.kpi.vat: VAT to put aside
+accounting.reports.dashboard.kpi.vat: VAT less input VAT
 accounting.reports.dashboard.kpi.vat_refund: VAT refund
-accounting.reports.dashboard.kpi.vat_hint: Output VAT less input VAT
 accounting.reports.dashboard.vs: "vs. %year%"
 accounting.reports.dashboard.previous: "%year%: %amount%"
 accounting.reports.dashboard.compare_until: "Compared with %year% up to and including %month%, as this year is only booked up to then."

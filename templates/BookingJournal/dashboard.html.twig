@@ -66,25 +66,42 @@
     {% else %}
         {% set kpis = dashboard.kpis %}
         {% set compareYear = dashboard.compareYear %}
+        {# The result, revenue and VAT tiles open their breakdown in the shared dialog; a tap on the
+           whole tile does it (stretched-link), the way a tap on a row opens what its name opens.
+           The expenses tile has its accounts in the costs list below, so it is not a link. #}
+        {% set detailRoutes = {result: 'journal.reports.result', revenue: 'journal.reports.revenue'} %}
         <div class="row g-3 mb-3" data-journal-dashboard-kpis>
             {% for key, goodWhenUp in {result: true, revenue: true, expense: false} %}
                 <div class="col-6 col-lg-3">
-                    <div class="card h-100 journal-kpi" data-journal-kpi="{{ key }}">
+                    {% set label = ('accounting.reports.dashboard.kpi.' ~ key)|trans %}
+                    <div class="card h-100 journal-kpi{{ detailRoutes[key] is defined ? ' journal-kpi-link' }}" data-journal-kpi="{{ key }}">
                         <div class="card-body">
-                            <div class="journal-kpi-label">{{ ('accounting.reports.dashboard.kpi.' ~ key)|trans }}</div>
+                            <div class="journal-kpi-label">{{ label }}</div>
                             <div class="journal-kpi-value{{ key == 'result' and kpis.result.value < 0 ? ' text-danger' }}">{{ d.money(kpis[key].value) }}</div>
                             <div class="journal-kpi-meta">{{ d.change(kpis[key], compareYear, goodWhenUp) }}</div>
                         </div>
+                        {% if detailRoutes[key] is defined %}
+                            <a href="#" class="stretched-link" aria-label="{{ label }}"
+                               data-action="click->remote-dialog#open"
+                               data-url="{{ path(detailRoutes[key], {'year': year, 'period': period}) }}"
+                               data-title="{{ label }}" data-modal-size="lg"
+                               data-journal-kpi-detail="{{ key }}"></a>
+                        {% endif %}
                     </div>
                 </div>
             {% endfor %}
             <div class="col-6 col-lg-3">
-                <div class="card h-100 journal-kpi" data-journal-kpi="vat">
+                {% set vatLabel = (dashboard.isRefund ? 'accounting.reports.dashboard.kpi.vat_refund' : 'accounting.reports.dashboard.kpi.vat')|trans %}
+                <div class="card h-100 journal-kpi journal-kpi-link" data-journal-kpi="vat">
                     <div class="card-body">
-                        <div class="journal-kpi-label">{{ (dashboard.isRefund ? 'accounting.reports.dashboard.kpi.vat_refund' : 'accounting.reports.dashboard.kpi.vat')|trans }}</div>
+                        <div class="journal-kpi-label">{{ vatLabel }}</div>
                         <div class="journal-kpi-value">{{ d.money(kpis.vat.value|abs) }}</div>
-                        <div class="journal-kpi-meta text-body-secondary">{{ 'accounting.reports.dashboard.kpi.vat_hint'|trans }}</div>
                     </div>
+                    <a href="#" class="stretched-link" aria-label="{{ vatLabel }}"
+                       data-action="click->remote-dialog#open"
+                       data-url="{{ path('journal.reports.vat', {'year': year, 'period': period}) }}"
+                       data-title="{{ vatLabel }}" data-modal-size="lg"
+                       data-journal-kpi-detail="vat"></a>
                 </div>
             </div>
         </div>

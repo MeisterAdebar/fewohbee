@@ -85,6 +85,42 @@ final class BookingJournalReportController extends AbstractController
         ]);
     }
 
+    /** The result behind the figure on the overview, income less expenses, for the dialog. */
+    #[Route('/result', name: 'journal.reports.result', methods: ['GET'])]
+    public function result(Request $request, JournalReportService $reportService): Response
+    {
+        $selection = $this->selection($request, []);
+
+        return $this->render('BookingJournal/_report_result_breakdown.html.twig', [
+            'periodLabel' => $reportService->periodLabel($selection['period'], $selection['year'], $request->getLocale()),
+            'result' => $reportService->resultBreakdown($selection['year'], $selection['period']),
+        ]);
+    }
+
+    /** The revenue behind the figure on the overview, broken down per account, for the dialog. */
+    #[Route('/revenue', name: 'journal.reports.revenue', methods: ['GET'])]
+    public function revenue(Request $request, JournalReportService $reportService): Response
+    {
+        $selection = $this->selection($request, []);
+
+        return $this->render('BookingJournal/_report_revenue_breakdown.html.twig', [
+            'periodLabel' => $reportService->periodLabel($selection['period'], $selection['year'], $request->getLocale()),
+            'revenue' => $reportService->revenueBreakdown($selection['year'], $selection['period']),
+        ]);
+    }
+
+    /** The VAT behind the figure on the overview, broken down per tax rate, for the dialog. */
+    #[Route('/vat', name: 'journal.reports.vat', methods: ['GET'])]
+    public function vat(Request $request, JournalReportService $reportService): Response
+    {
+        $selection = $this->selection($request, []);
+
+        return $this->render('BookingJournal/_report_vat_breakdown.html.twig', [
+            'periodLabel' => $reportService->periodLabel($selection['period'], $selection['year'], $request->getLocale()),
+            'vat' => $reportService->vatBreakdown($selection['year'], $selection['period'], $request->getLocale()),
+        ]);
+    }
+
     #[Route('/preview', name: 'journal.reports.preview', methods: ['GET'])]
     public function preview(Request $request): Response
     {

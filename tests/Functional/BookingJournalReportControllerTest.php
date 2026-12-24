@@ -161,6 +161,11 @@ final class BookingJournalReportControllerTest extends WebTestCase
         self::assertStringContainsString('951,00', $crawler->filter('[data-journal-dashboard-balances]')->text());
         self::assertCount(1, $crawler->filter('[data-journal-dashboard-costs] [data-journal-dashboard-cost]'));
         self::assertCount(1, $crawler->filter('[data-journal-dashboard-hints]'));
+        // Result, revenue and VAT open their breakdown; expenses has the costs list instead
+        self::assertCount(1, $crawler->filter('[data-journal-kpi="result"] [data-journal-kpi-detail]'));
+        self::assertCount(1, $crawler->filter('[data-journal-kpi="revenue"] [data-journal-kpi-detail]'));
+        self::assertCount(1, $crawler->filter('[data-journal-kpi="vat"] [data-journal-kpi-detail]'));
+        self::assertCount(0, $crawler->filter('[data-journal-kpi="expense"] [data-journal-kpi-detail]'));
         self::assertSame('page', $crawler->filter('[data-journal-reports-view="dashboard"]')->attr('aria-current'));
     }
 
@@ -178,6 +183,50 @@ final class BookingJournalReportControllerTest extends WebTestCase
 
         $crawler = $client->request('GET', '/journal/reports/account/'.$office->getId(), ['year' => self::YEAR, 'period' => 'm2']);
         self::assertCount(0, $crawler->filter('[data-journal-report-entries]'));
+    }
+
+    public function testResultTileOpensIncomeLessExpensesOfThePeriod(): void
+    {
+        $client = $this->clientWithYear();
+
+        $crawler = $client->request('GET', '/journal/reports/result', ['year' => self::YEAR, 'period' => 'q1']);
+
+        self::assertResponseIsSuccessful();
+        // The accounts behind it: revenue RPT-Rooms 1,000, expense RPT-Office 100, result 900
+        $text = $crawler->filter('body')->text();
+        self::assertStringContainsString('RPT-Rooms', $text);
+        self::assertStringContainsString('RPT-Office', $text);
+        self::assertStringContainsString('1.000,00', $text);
+        self::assertStringContainsString('100,00', $text);
+        self::assertStringContainsString('900,00', $text);
+    }
+
+    public function testRevenueTileOpensTheRevenueAccountsOfThePeriod(): void
+    {
+        $client = $this->clientWithYear();
+
+        $crawler = $client->request('GET', '/journal/reports/revenue', ['year' => self::YEAR, 'period' => 'q1']);
+
+        self::assertResponseIsSuccessful();
+        // The one revenue account with its net amount
+        $text = $crawler->filter('body')->text();
+        self::assertStringContainsString('RPT-Rooms', $text);
+        self::assertStringContainsString('1.000,00', $text);
+    }
+
+    public function testVatTileOpensTheBreakdownOfThePeriod(): void
+    {
+        $client = $this->clientWithYear();
+
+        $crawler = $client->request('GET', '/journal/reports/vat', ['year' => self::YEAR, 'period' => 'q1']);
+
+        self::assertResponseIsSuccessful();
+        // Output VAT 70 on net 1,000 at 7 %, input VAT 19 on net 100 at 19 %, 51 payable
+        $text = $crawler->filter('body')->text();
+        self::assertStringContainsString('1.000,00', $text);
+        self::assertStringContainsString('70,00', $text);
+        self::assertStringContainsString('19,00', $text);
+        self::assertStringContainsString('51,00', $text);
     }
 
     public function testAccountFormSavesThePrivateMark(): void

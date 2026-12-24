@@ -273,6 +273,101 @@ final class JournalReportService
     }
 
     /**
+     * The VAT behind the figure on the reports overview, for a quick look in a dialog: output VAT
+     * on revenue and input VAT on expenses of the period, each per tax rate with its net base and
+     * tax, their totals, the balance (output minus input) and whether it is a refund. The count of
+     * entries with a rate but no revenue or expense account is reported so the dialog can note that
+     * their tax is not included, like the overview does. Amounts are in euros; labels are already
+     * translated into the given locale.
+     *
+     * @return array{
+     *     output: list<array{label: string, rate: float|null, base: float, tax: float}>,
+     *     input: list<array{label: string, rate: float|null, base: float, tax: float}>,
+     *     outputBase: float, outputTax: float, inputBase: float, inputTax: float,
+     *     balance: float, isRefund: bool, unassignedTaxCount: int
+     * }
+     */
+    public function vatBreakdown(int $year, ReportPeriod $period, string $locale): array
+    {
+        $figures = $this->buildYear($year);
+        $outputTax = $figures->outputTaxTotal($period);
+        $inputTax = $figures->inputTaxTotal($period);
+
+        return [
+            'output' => $this->vatLines($figures, $figures->outputVat($period), $locale),
+            'input' => $this->vatLines($figures, $figures->inputVat($period), $locale),
+            'outputBase' => $this->euros(array_sum(array_column($figures->outputVat($period), 'base'))),
+            'outputTax' => $this->euros($outputTax),
+            'inputBase' => $this->euros(array_sum(array_column($figures->inputVat($period), 'base'))),
+            'inputTax' => $this->euros($inputTax),
+            'balance' => $this->euros($outputTax - $inputTax),
+            'isRefund' => $outputTax < $inputTax,
+            'unassignedTaxCount' => $figures->unassignedTaxCount($period),
+        ];
+    }
+
+    /**
+     * The revenue behind the figure on the reports overview, for a quick look in a dialog: every
+     * revenue account with an amount in the period, ordered by account number, with its net
+     * amount, and their total. Amounts are in euros.
+     *
+     * @return array{accounts: list<array{number: string, name: string, amount: float}>, total: float}
+     */
+    public function revenueBreakdown(int $year, ReportPeriod $period): array
+    {
+        $figures = $this->buildYear($year);
+
+        return [
+            'accounts' => $this->breakdownAccounts($this->resultRows($figures, $period)['revenue']),
+            'total' => $this->euros($figures->revenueTotal($period)),
+        ];
+    }
+
+    /**
+     * The result behind the figure on the reports overview, for a quick look in a dialog: how it
+     * comes about, as a short income statement. Every revenue and expense account with an amount
+     * in the period (ordered by account number), the net totals of each side and their difference.
+     * Private accounts are left out, as they are from the figure. Amounts are in euros.
+     *
+     * @return array{
+     *     revenue: list<array{number: string, name: string, amount: float}>, revenueTotal: float,
+     *     expense: list<array{number: string, name: string, amount: float}>, expenseTotal: float,
+     *     result: float
+     * }
+     */
+    public function resultBreakdown(int $year, ReportPeriod $period): array
+    {
+        $figures = $this->buildYear($year);
+        $rows = $this->resultRows($figures, $period);
+        $revenueTotal = $this->euros($figures->revenueTotal($period));
+        $expenseTotal = $this->euros($figures->expenseTotal($period));
+
+        return [
+            'revenue' => $this->breakdownAccounts($rows['revenue']),
+            'revenueTotal' => $revenueTotal,
+            'expense' => $this->breakdownAccounts($rows['expense']),
+            'expenseTotal' => $expenseTotal,
+            'result' => round($revenueTotal - $expenseTotal, 2),
+        ];
+    }
+
+    /**
+     * Number, name and period amount (in euros) of each account of a result side, for the dialogs.
+     *
+     * @param list<ResultRow> $rows
+     *
+     * @return list<array{number: string, name: string, amount: float}>
+     */
+    private function breakdownAccounts(array $rows): array
+    {
+        return array_map(fn (array $row): array => [
+            'number' => (string) $row['account']->getAccountNumber(),
+            'name' => (string) $row['account']->getName(),
+            'amount' => $this->euros($row['period']),
+        ], $rows);
+    }
+
+    /**
      * The BWA lines with the amounts of the period and of the year to date, the share of each
      * in the total output and, for costs, in the total costs, and the accounts of each line.
      *

@@ -273,6 +273,16 @@
     white-space: nowrap;
 }
 
+/* A KPI that opens its breakdown: a tap anywhere on the tile does it (stretched-link), no icon;
+   the pointer and a hover tint show it can be opened, like a row whose name opens it. */
+.journal-kpi-link {
+    cursor: pointer;
+}
+
+.journal-kpi-link:hover {
+    background-color: var(--bs-list-group-action-hover-bg);
+}
+
 .journal-chart {
     position: relative;
     height: clamp(16rem, 38vh, 24rem);

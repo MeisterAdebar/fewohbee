@@ -391,9 +391,8 @@ accounting.reports.view.documents: 'PDF-Berichte'
 accounting.reports.dashboard.kpi.result: Ergebnis
 accounting.reports.dashboard.kpi.revenue: Einnahmen (netto)
 accounting.reports.dashboard.kpi.expense: Ausgaben (netto)
-accounting.reports.dashboard.kpi.vat: Umsatzsteuer zurücklegen
+accounting.reports.dashboard.kpi.vat: Umsatzsteuer abzüglich Vorsteuer
 accounting.reports.dashboard.kpi.vat_refund: Umsatzsteuer-Erstattung
-accounting.reports.dashboard.kpi.vat_hint: Umsatzsteuer abzüglich Vorsteuer
 accounting.reports.dashboard.vs: "ggü. %year%"
 accounting.reports.dashboard.previous: "%year%: %amount%"
 accounting.reports.dashboard.compare_until: "Verglichen mit %year% bis einschließlich %month%, weil dieses Jahr erst bis dahin gebucht ist."

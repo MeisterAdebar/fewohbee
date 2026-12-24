@@ -1,0 +1,37 @@
+{# The revenue behind the figure on the reports overview, per account, shown in the shared dialog.
+   Amounts are net, as the figure on the overview is. #}
+{% macro money(amount) %}{{ amount|number_format(2, ',', '.') }} €{% endmacro %}
+{% import _self as d %}
+<div class="modal-body">
+    <p class="text-body-secondary small">{{ periodLabel }}</p>
+
+    {% if revenue.accounts is empty %}
+        <p class="text-body-secondary mb-0">{{ 'accounting.journal.entry.empty'|trans }}</p>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>{{ 'accounting.reports.account'|trans }}</th>
+                    <th class="text-end">{{ 'accounting.reports.total'|trans }}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for account in revenue.accounts %}
+                    <tr>
+                        <td>{{ account.name }}</td>
+                        <td class="text-end text-nowrap">{{ d.money(account.amount) }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+                <tfoot>
+                <tr class="fw-semibold">
+                    <td>{{ 'accounting.reports.total'|trans }}</td>
+                    <td class="text-end text-nowrap">{{ d.money(revenue.total) }}</td>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+        <p class="small text-body-secondary mt-2 mb-0">{{ 'accounting.reports.dashboard.hint'|trans }}</p>
+    {% endif %}
+</div>

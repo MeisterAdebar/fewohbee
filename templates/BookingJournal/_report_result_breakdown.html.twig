@@ -1,0 +1,47 @@
+{# The result behind the figure on the reports overview, shown in the shared dialog: how it comes
+   about, as a short income statement. Net income less net expenses makes up the value of the tile. #}
+{% macro money(amount) %}{{ amount|number_format(2, ',', '.') }} €{% endmacro %}
+{% import _self as d %}
+
+{% macro accounts(title, rows, total) %}
+    {% import _self as d %}
+    <h3 class="h6 mb-2">{{ title }}</h3>
+    {% if rows is empty %}
+        <p class="text-body-secondary mb-3">{{ 'accounting.journal.entry.empty'|trans }}</p>
+    {% else %}
+        <div class="table-responsive mb-3">
+            <table class="table table-sm align-middle mb-0">
+                <tbody>
+                {% for account in rows %}
+                    <tr>
+                        <td>{{ account.name }}</td>
+                        <td class="text-end text-nowrap">{{ d.money(account.amount) }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+                <tfoot>
+                <tr class="fw-semibold">
+                    <td>{{ 'accounting.reports.total'|trans }}</td>
+                    <td class="text-end text-nowrap">{{ d.money(total) }}</td>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+    {% endif %}
+{% endmacro %}
+
+<div class="modal-body">
+    <p class="text-body-secondary small">{{ periodLabel }}</p>
+
+    {{ d.accounts('accounting.reports.dashboard.kpi.revenue'|trans, result.revenue, result.revenueTotal) }}
+    {{ d.accounts('accounting.reports.dashboard.kpi.expense'|trans, result.expense, result.expenseTotal) }}
+
+    <ul class="list-group list-group-flush border-top">
+        <li class="list-group-item d-flex justify-content-between gap-2 px-0 fw-semibold">
+            <span>{{ 'accounting.reports.dashboard.kpi.result'|trans }}</span>
+            <span class="text-nowrap{{ result.result < 0 ? ' text-danger' }}">{{ d.money(result.result) }}</span>
+        </li>
+    </ul>
+
+    <p class="small text-body-secondary mt-3 mb-0">{{ 'accounting.reports.dashboard.hint'|trans }}</p>
+</div>
