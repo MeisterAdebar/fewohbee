@@ -132,6 +132,7 @@ class BankImportController extends AbstractController
         $invoiceMatcher->annotate($state);
         $ruleMatcher->annotate($state, $bankAccount);
         $proposalMatcher->annotate($state, $bankAccount);
+        $proposalMatcher->autoAssignUnambiguous($state, $bankAccount);
         $state->normalizeLineStatuses();
 
         $sessionImportId = $drafts->create($state);
@@ -248,6 +249,15 @@ class BankImportController extends AbstractController
         $accounts = $accountRepo->findAllOrdered($activePreset);
         $taxRates = $taxRateRepo->findValidAt(new \DateTimeImmutable(), $activePreset);
 
+        $proposalFlags = [];
+        foreach ($state->lines as $line) {
+            $proposalFlags[(int) ($line['idx'] ?? 0)] = [
+                'row' => ImportState::appliedProposalNeedsInput($line),
+                'remark' => ImportState::appliedProposalRemarkMissing($line),
+                'split' => ImportState::appliedProposalSplitsIncomplete($line),
+            ];
+        }
+
         return $this->render('BookingJournal/BankImport/preview.html.twig', [
             'state' => $state,
             'bankAccount' => $bankAccount,
@@ -255,6 +265,7 @@ class BankImportController extends AbstractController
             'accounts' => $accounts,
             'taxRates' => $taxRates,
             'invoiceMatchingDisabled' => !$numberGenerator->hasConfiguredPattern(),
+            'proposalFlags' => $proposalFlags,
         ]);
     }
 
@@ -403,7 +414,11 @@ class BankImportController extends AbstractController
         string $sessionImportId,
         int $idx,
         Request $request,
+        #[ImportDraft]
+        ImportState $state,
         BankImportDraftStore $drafts,
+        AccountingAccountRepository $accountRepo,
+        BankImportRuleMatcher $ruleMatcher,
     ): Response {
         if (!$this->isCsrfTokenValid('bank_import_line_'.$sessionImportId, (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'flash.invalidtoken');
@@ -411,9 +426,18 @@ class BankImportController extends AbstractController
             return $this->redirectToRoute('bank_import.preview', ['sessionImportId' => $sessionImportId]);
         }
 
-        $drafts->update($sessionImportId, static function (ImportState $state) use ($idx): void {
-            if (isset($state->lines[$idx])) {
-                ReceiptProposalMatcher::detach($state->lines[$idx]);
+        $bankAccount = $accountRepo->find($state->bankAccountId);
+
+        $drafts->update($sessionImportId, static function (ImportState $state) use ($idx, $ruleMatcher, $bankAccount): void {
+            if (!isset($state->lines[$idx])) {
+                return;
+            }
+
+            ReceiptProposalMatcher::detach($state->lines[$idx]);
+            // Detaching clears the whole line; re-run the import rules so the values a rule would have
+            // set are restored instead of left blank, like the global "reapply rules" action.
+            if (null !== $bankAccount) {
+                $ruleMatcher->reapplyLine($state, $idx, $bankAccount);
             }
         }) ?? throw BankImportEditException::draftNotFound();
 
@@ -654,6 +678,12 @@ class BankImportController extends AbstractController
             '%duplicates%' => $result['duplicates'],
             '%redated%' => $result['redated'],
         ]));
+
+        if ($result['proposalConflicts'] > 0) {
+            $this->addFlash('warning', new TranslatableMessage('accounting.bank_import.commit.flash.proposal_conflicts', [
+                '%count%' => $result['proposalConflicts'],
+            ]));
+        }
 
         return $this->redirectToRoute('journal.overview');
     }

@@ -21,6 +21,7 @@ use App\Entity\Correspondence;
 use App\Entity\Customer;
 use App\Entity\Enum\IDCardType;
 use App\Entity\GuestCategory;
+use App\Entity\Invoice;
 use App\Entity\Price;
 use App\Entity\Reservation;
 use App\Entity\ReservationOrigin;
@@ -43,6 +44,7 @@ use App\Service\CSRFProtectionService;
 use App\Service\CustomerService;
 use App\Service\EInvoice\EInvoiceReadinessService;
 use App\Service\GuestCheckIn\GuestCheckInReviewService;
+use App\Service\Invoice\InvoiceMailService;
 use App\Service\InvoiceService;
 use App\Service\PriceService;
 use App\Service\Pricing\PricePromiseService;
@@ -991,7 +993,7 @@ class ReservationServiceController extends AbstractController
      * Gets an already existing reservation and shows it.
      */
     #[Route('/get/{id}', name: 'reservations.get.reservation', methods: ['GET'])]
-    public function getReservationAction(ManagerRegistry $doctrine, CSRFProtectionService $csrf, RequestStack $requestStack, InvoiceService $is, PriceService $ps, TouristTaxService $touristTaxService, GuestCheckInReviewService $guestCheckInReview, PricePromiseService $pricePromises, ReservationConfirmationService $confirmations, Request $request, Reservation $reservation): Response
+    public function getReservationAction(ManagerRegistry $doctrine, CSRFProtectionService $csrf, RequestStack $requestStack, InvoiceService $is, PriceService $ps, TouristTaxService $touristTaxService, GuestCheckInReviewService $guestCheckInReview, PricePromiseService $pricePromises, ReservationConfirmationService $confirmations, InvoiceMailService $invoiceMails, Request $request, Reservation $reservation): Response
     {
         $tab = $request->query->get('tab', 'booker');
         $em = $doctrine->getManager();
@@ -1053,6 +1055,7 @@ class ReservationServiceController extends AbstractController
             'nightRates' => $ps->getNightRates($reservation),
             'confirmationEnabled' => null !== $confirmations->emailTemplate(),
             'confirmationSendsImmediately' => $confirmations->sendsImmediately(),
+            'invoiceMailEnabled' => $invoiceMails->canSend($reservation),
         ]);
     }
 
@@ -1201,6 +1204,70 @@ class ReservationServiceController extends AbstractController
         }
 
         return $emails[0] ?? '';
+    }
+
+    /**
+     * Opens an invoice mail in the mail editor from the conversations of a reservation, as the
+     * booking confirmation opens: the default invoice mail template written about the newest
+     * invoice, every invoice of the reservation that is not cancelled attached, addressed to the
+     * invoice's email. The user edits and sends it there.
+     */
+    #[Route('/{id}/invoice-mail', name: 'reservations.invoice_mail.open', requirements: ['id' => '\\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_RESERVATIONS')]
+    public function openInvoiceMailAction(InvoiceMailService $invoiceMails, ReservationService $rs, RequestStack $requestStack, Request $request, Reservation $reservation): Response
+    {
+        return $this->openInvoiceMail($invoiceMails, $rs, $requestStack, $request, $reservation, 'reservation-invoice-mail-'.$reservation->getId());
+    }
+
+    /**
+     * The same from an invoice's dialog: just that invoice is attached, and once the mail went
+     * out the dialog shows the invoice again.
+     */
+    #[Route('/invoice/{id}/mail', name: 'reservations.invoice_mail.open_from_invoice', requirements: ['id' => '\\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_RESERVATIONS')]
+    public function openInvoiceMailFromInvoiceAction(InvoiceMailService $invoiceMails, ReservationService $rs, RequestStack $requestStack, Request $request, Invoice $invoice): Response
+    {
+        return $this->openInvoiceMail($invoiceMails, $rs, $requestStack, $request, $invoice, 'invoice-mail-'.$invoice->getId());
+    }
+
+    private function openInvoiceMail(InvoiceMailService $invoiceMails, ReservationService $rs, RequestStack $requestStack, Request $request, Reservation|Invoice $subject, string $tokenId): Response
+    {
+        if (!$this->isCsrfTokenValid($tokenId, $request->request->getString('_token'))) {
+            $this->addFlash('warning', 'flash.invalidtoken');
+
+            return $this->render('feedback.html.twig');
+        }
+
+        try {
+            $mail = $invoiceMails->prepare($subject);
+        } catch (WorkflowSkippedException $e) {
+            $this->addFlash('warning', $e->getMessage());
+
+            return $this->render('feedback.html.twig');
+        }
+        // No default template, or nothing to send any more (cancelled meanwhile)
+        if (null === $mail) {
+            throw $this->createNotFoundException();
+        }
+
+        $rs->resetSelectedReservations();
+        foreach ($mail->reservations as $reservation) {
+            $rs->addReservationToSelection((int) $reservation->getId());
+        }
+        $session = $requestStack->getSession();
+        $session->set('selectedTemplateId', $mail->emailTemplate->getId());
+        $session->set('templateAttachmentIds', $mail->attachmentIds);
+        // Without an address on the invoice the editor falls back to the booker's
+        $session->set(self::EMAIL_DRAFT_SESSION_KEY, ['to' => trim((string) $mail->invoice->getEmail()), 'subject' => '', 'msg' => '']);
+        $invoiceMails->open($mail, $subject instanceof Invoice);
+
+        // As at the start of the template selection: the mail, not an attachment, is being edited
+        $request->request->set('inProcess', 'false');
+
+        return $this->forward('App\Controller\ReservationServiceController::previewTemplateAction', [
+            'id' => $mail->emailTemplate->getId(),
+            'warnings' => $mail->warnings,
+        ]);
     }
 
     /**
@@ -1683,7 +1750,7 @@ class ReservationServiceController extends AbstractController
      * @return Response
      */
     #[Route('/select/template', name: 'reservations.select.template', methods: ['POST'])]
-    public function selectTemplateAction(ManagerRegistry $doctrine, RequestStack $requestStack, TemplatesService $ts, ReservationService $rs, EInvoiceReadinessService $readinessService, Request $request)
+    public function selectTemplateAction(ManagerRegistry $doctrine, RequestStack $requestStack, TemplatesService $ts, ReservationService $rs, EInvoiceReadinessService $readinessService, InvoiceMailService $invoiceMails, Request $request)
     {
         $em = $doctrine->getManager();
         $progress = $request->request->get('inProcess', 'false');
@@ -1704,6 +1771,7 @@ class ReservationServiceController extends AbstractController
             $requestStack->getSession()->set('selectedTemplateId', null);
             $requestStack->getSession()->set('templateAttachmentIds', []);
             $requestStack->getSession()->remove(self::EMAIL_DRAFT_SESSION_KEY);
+            $invoiceMails->forget();
             $correspondences = [];
             $invoices = [];
         }
@@ -1724,7 +1792,7 @@ class ReservationServiceController extends AbstractController
      * @return Response
      */
     #[Route('/select/template/{id}', name: 'reservations.select.template.preview', methods: ['POST'])]
-    public function previewTemplateAction(ManagerRegistry $doctrine, CSRFProtectionService $csrf, RequestStack $requestStack, TemplatesService $ts, Request $request, ReservationService $rs, ReservationMailRecipientResolver $recipients, int $id)
+    public function previewTemplateAction(ManagerRegistry $doctrine, CSRFProtectionService $csrf, RequestStack $requestStack, TemplatesService $ts, Request $request, ReservationService $rs, ReservationMailRecipientResolver $recipients, InvoiceMailService $invoiceMails, int $id)
     {
         $em = $doctrine->getManager();
         $inProcess = $request->request->get('inProcess');
@@ -1739,9 +1807,18 @@ class ReservationServiceController extends AbstractController
 
         /* @var $template Template */
         $template = $em->getRepository(Template::class)->find($id);
-        $templateOutput = $ts->renderTemplate($template->getId(), $reservations);
+        // An invoice mail (openInvoiceMail) is written about its invoice, and may return to it
+        $renderInput = $reservations;
+        $detailsUrl = null;
+        if ('TEMPLATE_INVOICE_EMAIL' === $template->getTemplateType()?->getName()) {
+            $renderInput = $invoiceMails->invoice() ?? throw $this->createNotFoundException();
+            if ($invoiceMails->returnsToInvoice()) {
+                $detailsUrl = $this->generateUrl('invoices.get.invoice', ['id' => $renderInput->getId()]);
+            }
+        }
+        $templateOutput = $ts->renderTemplate($template->getId(), $renderInput);
         try {
-            $templateSubject = $ts->renderTemplateSubject($template, $reservations);
+            $templateSubject = $ts->renderTemplateSubject($template, $renderInput);
         } catch (\Throwable $e) {
             $templateSubject = (string) $template->getName();
         }
@@ -1769,6 +1846,7 @@ class ReservationServiceController extends AbstractController
             'attachments' => $attachments,
             'emailDraft' => $emailDraft,
             'defaultRecipient' => $recipients->defaultRecipient($reservations),
+            'detailsUrl' => $detailsUrl,
         ]);
     }
 
@@ -1795,7 +1873,11 @@ class ReservationServiceController extends AbstractController
         return new Response('', Response::HTTP_NO_CONTENT);
     }
 
+    /**
+     * @param int|string $reservationId Reservation ID, or 'new' during reservation creation
+     */
     #[Route(path: '/{reservationId}/edit/kurtaxe-waived/toggle', name: 'reservations.update.kurtaxe.waived', methods: ['POST'])]
+    #[IsGranted('ROLE_RESERVATIONS')]
     public function toggleKurtaxeWaivedForReservation($reservationId, ManagerRegistry $doctrine, RequestStack $requestStack, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('reservation-update-kurtaxe-waived', $request->request->get('_token'))) {
@@ -1832,6 +1914,7 @@ class ReservationServiceController extends AbstractController
      * @param int|string $reservationId Reservation ID, or 'new' during reservation creation
      */
     #[Route(path: '/{reservationId}/edit/prices/{id}/update', name: 'reservations.update.misc.price', methods: ['POST'])]
+    #[IsGranted('ROLE_RESERVATIONS')]
     public function updateMiscPriceForReservation($reservationId, Price $price, ManagerRegistry $doctrine, ReservationService $rs, PricePromiseService $pricePromises, RequestStack $requestStack, Request $request): Response
     {
         if ($this->isCsrfTokenValid('reservation-update-misc-price', $request->request->get('_token'))) {
@@ -1942,9 +2025,16 @@ class ReservationServiceController extends AbstractController
     }
 
     #[Route('/conflicts/{id}/ignore', name: 'reservations.conflicts.ignore', methods: ['DELETE'])]
+    #[IsGranted('ROLE_RESERVATIONS')]
     /** Mark a conflict reservation as ignored. */
     public function ignoreConflictAction(ManagerRegistry $doctrine, Request $request, Reservation $reservation): Response
     {
+        // The shared delete popover builds its token as 'delete' ~ id; the conflict list passes
+        // "conflict<id>" so the token stays distinct from other entities' delete tokens.
+        if (!$this->isCsrfTokenValid('deleteconflict'.$reservation->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
         if ($reservation->isConflict()) {
             $reservation->setIsConflictIgnored(true);
             $doctrine->getManager()->flush();
@@ -1968,9 +2058,14 @@ class ReservationServiceController extends AbstractController
     }
 
     #[Route('/conflicts/{id}/resolve', name: 'reservations.conflicts.resolve', methods: ['POST'])]
+    #[IsGranted('ROLE_RESERVATIONS')]
     /** Try to resolve a conflict by rechecking current overlaps. */
-    public function resolveConflictAction(ImportedReservationSynchronizer $calendarImportService, Reservation $reservation): Response
+    public function resolveConflictAction(ImportedReservationSynchronizer $calendarImportService, Request $request, Reservation $reservation): Response
     {
+        if (!$this->isCsrfTokenValid('resolveconflict'.$reservation->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
         $success = false;
         if ($reservation->isConflict()) {
             $success = $calendarImportService->resolveConflictReservation($reservation);

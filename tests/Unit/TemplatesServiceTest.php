@@ -29,6 +29,7 @@ use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -354,6 +355,54 @@ final class TemplatesServiceTest extends TestCase
 
         self::assertStringContainsString('<htmlpageheader name="header">Header</htmlpageheader>', $output);
         self::assertStringContainsString('<htmlpagefooter name="footer">Footer</htmlpagefooter>', $output);
+    }
+
+    public function testAFooterKeepsColumnsBuiltFromNestedContainers(): void
+    {
+        $output = $this->createService()->renderTemplateString(
+            '<p>Body</p><div class="footer"><div>Bank</div><div><div>Kontakt</div></div></div><p>Ende</p>',
+            []
+        );
+
+        self::assertStringContainsString('<htmlpagefooter name="footer"><div>Bank</div><div><div>Kontakt</div></div></htmlpagefooter><sethtmlpagefooter name="footer" value="on" page="ALL"></sethtmlpagefooter><p>Ende</p>', $output);
+    }
+
+    public function testAFooterAtTheEndOfAPdfIsPlacedFirstSoEveryPageHasIt(): void
+    {
+        $frame = '<htmlpagefooter name="footer">Fuß</htmlpagefooter><sethtmlpagefooter name="footer" value="on" page="ALL"></sethtmlpagefooter>';
+
+        self::assertSame('<html><body>'.$frame.'<p>Rechnung</p></body></html>', $this->writtenToMpdf('<html><body><p>Rechnung</p>'.$frame.'</body></html>'));
+        self::assertSame($frame.'<p>Rechnung</p>', $this->writtenToMpdf('<p>Rechnung</p>'.$frame), 'Without a body the frame goes first');
+        self::assertSame('<p>Rechnung</p>', $this->writtenToMpdf('<p>Rechnung</p>'), 'Without a frame nothing moves');
+    }
+
+    /** The HTML getPDFOutput() hands to mPDF. */
+    private function writtenToMpdf(string $html): string
+    {
+        $written = '';
+        $mpdf = $this->createStub(\Mpdf\Mpdf::class);
+        $mpdf->method('WriteHTML')->willReturnCallback(static function (string $html) use (&$written): void {
+            $written = $html;
+        });
+        $mpdf->method('Output')->willReturn('%PDF-');
+        $mpdfs = $this->createStub(MpdfService::class);
+        $mpdfs->method('getMpdf')->willReturn($mpdf);
+
+        $service = new TemplatesService(
+            $this->createSandbox(),
+            $this->createStub(EntityManagerInterface::class),
+            new RequestStack(),
+            $mpdfs,
+            $this->createStub(TranslatorInterface::class),
+            $this->createStub(TemplateRenderParamsResolver::class),
+            $this->createStub(FilesystemOperator::class)
+        );
+        $template = new Template();
+        $template->setParams(json_encode(['orientation' => 'P', 'marginLeft' => 25.0, 'marginRight' => 20.0, 'marginTop' => 20.0,
+            'marginBottom' => 20.0, 'marginHeader' => 9.0, 'marginFooter' => 9.0]));
+        $service->getPDFOutput($html, 'test', $template);
+
+        return $written;
     }
 
     // ─── Template include tests ─────────────────────────────────────────────
@@ -708,6 +757,50 @@ final class TemplatesServiceTest extends TestCase
         self::assertStringContainsString('data:image/jpeg;base64,', $output);
     }
 
+    /**
+     * mPDF reads no local files any more, so every way a template can reference an uploaded image
+     * has to arrive embedded.
+     */
+    #[DataProvider('exportImageReferences')]
+    public function testPrepareImagesEmbedsEveryFormOfReference(string $html, string $expected): void
+    {
+        $png = $this->onePixelPng();
+        $service = $this->createServiceWithExportStorage($this->exportStorageWith('logo-abc123.png', $png));
+
+        $output = $service->prepareImagesForRendering($html);
+
+        self::assertSame(str_replace('DATA', 'data:image/png;base64,'.base64_encode($png), $expected), $output);
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function exportImageReferences(): iterable
+    {
+        yield 'src in single quotes' => [
+            "<img src='/resources/images/export/logo-abc123.png'>",
+            "<img src='DATA'>",
+        ];
+        yield 'bare CSS url' => [
+            '<style>.logo { background: url(/resources/images/export/logo-abc123.png) no-repeat; }</style>',
+            '<style>.logo { background: url(DATA) no-repeat; }</style>',
+        ];
+        yield 'quoted CSS url' => [
+            "<style>.logo { background-image: url( 'https://bucket.example/t/export/logo-abc123.png?v=2' ); }</style>",
+            "<style>.logo { background-image: url('DATA'); }</style>",
+        ];
+        yield 'CSS url in a style attribute' => [
+            '<div style="background-image: url(&quot;/resources/images/export/logo-abc123.png&quot;)">x</div>',
+            '<div style="background-image: url(&quot;DATA&quot;)">x</div>',
+        ];
+    }
+
+    public function testPrepareImagesLeavesOtherAddressesAlone(): void
+    {
+        $service = $this->createServiceWithExportStorage($this->exportStorageWith('logo-abc123.png', $this->onePixelPng()));
+        $html = '<img src="https://www.example.com/logo.png"><div style="background: url(/img/bg.png)">x</div>';
+
+        self::assertSame($html, $service->prepareImagesForRendering($html));
+    }
+
     public function testGetPdfOutputEmbedsMigratedExportImageIntoPdf(): void
     {
         $png = $this->onePixelPng();
@@ -729,7 +822,7 @@ final class TemplatesServiceTest extends TestCase
             $this->createSandbox(),
             $this->createStub(EntityManagerInterface::class),
             $requestStack,
-            new MpdfService($requestStack, $customFonts, sys_get_temp_dir().'/mpdf-test', 'de'),
+            new MpdfService($requestStack, $customFonts, sys_get_temp_dir().'/mpdf-test', 'de', new MockHttpClient()),
             $translator,
             $this->createStub(TemplateRenderParamsResolver::class),
             $this->exportStorageWith('logo-abc123.png', $png)

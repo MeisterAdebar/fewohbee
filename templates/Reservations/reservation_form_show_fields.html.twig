@@ -59,9 +59,25 @@
                 {% set booker = null %}
             {% endif %}
             {# One column at every width: sections read top to bottom, wide screens use the width inside them #}
+            {% set newStatus = first.reservationStatus ?? reservationStatuses|first %}
             <section>
                 <div class="d-flex align-items-center mb-2">
                     <h2 class="small text-uppercase fw-semibold text-body-secondary me-auto mb-0">{{ 'reservation.preview.booker'|trans }}</h2>
+                    {# The status of the booking, picked at its badge at the top right like the status of a
+                       saved booking (_reservation_summary.html.twig); its hidden field is among the details
+                       of the stay below, which go to the session with it #}
+                    <div class="dropdown flex-shrink-0">
+                        <button type="button" id="reservation-status-toggle" class="reservation-status-toggle"
+                                data-bs-toggle="dropdown" aria-expanded="false" title="{{ 'reservation.status'|trans }}"
+                                data-reservation-new-target="statusToggle">
+                            <span class="visually-hidden">{{ 'reservation.status'|trans }}:</span>
+                            {% if newStatus %}<twig:StatusBadge :status="newStatus" pill/>{% endif %}
+                            <i class="fas fa-chevron-down small" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            {% include 'Reservations/_status_options.html.twig' with {statuses: reservationStatuses, current: newStatus, controller: 'reservation-new', action: 'pickStatus', badges: true} only %}
+                        </ul>
+                    </div>
                 </div>
                 {% if booker %}
                     <div class="fs-5 fw-bold lh-sm text-break">{{ company ?: booker.firstname ~ ' ' ~ booker.lastname }}</div>
@@ -98,28 +114,22 @@
                     <h2 class="small text-uppercase fw-semibold text-body-secondary me-auto mb-0">{{ 'reservation.details.stay'|trans }}</h2>
                 </div>
                 <div class="row g-3">
-                    <div class="col-6 col-lg-3">
+                    <div class="col-6 col-lg-4">
                         <label for="reservation-arrivalTime" class="form-label">{{ 'reservation.arrivalTime'|trans }}</label>
                         <input type="time" id="reservation-arrivalTime" name="arrivalTime" class="form-control"
                                value="{{ first.arrivalTime ? first.arrivalTime|date('H:i') }}">
                     </div>
-                    <div class="col-6 col-lg-3">
+                    <div class="col-6 col-lg-4">
                         <label for="reservation-departureTime" class="form-label">{{ 'reservation.departureTime'|trans }}</label>
                         <input type="time" id="reservation-departureTime" name="departureTime" class="form-control"
                                value="{{ first.departureTime ? first.departureTime|date('H:i') }}">
                     </div>
-                    {# Status and origin hold for every room of the booking #}
-                    <div class="col-6 col-lg-3">
-                        <label for="reservation-status" class="form-label">{{ 'reservation.status'|trans }}</label>
-                        <select id="reservation-status" name="reservation-status" class="form-select">
-                            {% for status in reservationStatuses %}
-                                <option value="{{ status.id }}"{% if first.reservationStatus and status.id == first.reservationStatus.id %} selected{% endif %}>{{ status|display_name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-6 col-lg-3">
+                    {# Origin and status (picked at the top) hold for every room of the booking #}
+                    <input type="hidden" id="reservation-status" name="reservation-status" value="{{ newStatus ? newStatus.id }}">
+                    <div class="col-12 col-lg-4">
                         <label for="reservation-origin" class="form-label">{{ 'reservation.origin'|trans }}</label>
-                        <select id="reservation-origin" name="reservation-origin" class="form-select">
+                        <select id="reservation-origin" name="reservation-origin" class="form-select"
+                                data-action="change->reservation-dialog#changeOrigin">
                             {% for origin in origins %}
                                 <option value="{{ origin.id }}" {% if first.reservationOrigin and origin.id == first.reservationOrigin.id %} selected {% endif %}>
                                     {{ origin.name }}
@@ -213,13 +223,49 @@
         <div class="d-flex align-items-center mb-2">
             <h2 class="small text-uppercase fw-semibold text-body-secondary mb-0 me-auto">{{ 'reservation.correspondences.reservation'|trans }}</h2>
             {% if mode is defined and mode == 'edit' and is_granted('ROLE_RESERVATIONS') %}
-                <a href="#" class="btn btn-sm btn-secondary text-nowrap"
-                   data-action="click->correspondence#start"
-                   data-url="{{ path('correspondence.select.reservation') }}"
-                   data-reservation-id="{{ reservationId }}"
-                   data-create-new="true">
-                    <i class="fas fa-plus me-1"></i> {{ 'button.add'|trans }}
-                </a>
+                {# Its menu holds the shortcuts to documents written right away: the booking confirmation
+                   (as in the footer, see reservation_form_show) and, with invoices and a default invoice
+                   mail, the invoice mail #}
+                {% set confirmationShortcut = confirmationButton|default(null) %}
+                <div class="btn-group">
+                    <a href="#" class="btn btn-sm btn-secondary text-nowrap"
+                       data-action="click->correspondence#start"
+                       data-url="{{ path('correspondence.select.reservation') }}"
+                       data-reservation-id="{{ reservationId }}"
+                       data-create-new="true">
+                        <i class="fas fa-plus me-1"></i> {{ 'button.add'|trans }}
+                    </a>
+                    {% if confirmationShortcut or invoiceMailEnabled|default(false) %}
+                        <button type="button" class="btn btn-sm btn-secondary dropdown-toggle dropdown-toggle-split"
+                                data-bs-toggle="dropdown" aria-expanded="false"
+                                aria-label="{{ 'reservation.correspondences.more'|trans }}"></button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            {% if confirmationShortcut %}
+                                {% if confirmationEmails|length > 1 %}
+                                    {# The addresses indented below the confirmation, and set apart from the
+                                       next shortcut, so that they read as its choices, not as shortcuts #}
+                                    <li><h6 class="dropdown-header"><i class="fas fa-paper-plane fa-fw me-1"></i>{{ 'reservation.confirmation.title'|trans }}</h6></li>
+                                    {% for email in confirmationEmails %}
+                                        <li><button type="button" class="dropdown-item text-break ps-5" data-email="{{ email }}"
+                                                    {% for name, value in confirmationShortcut %} {{ name }}="{{ value }}"{% endfor %}><i class="fas fa-envelope fa-fw me-1 text-body-secondary"></i>{{ email }}</button></li>
+                                    {% endfor %}
+                                    {% if invoiceMailEnabled|default(false) %}<li><hr class="dropdown-divider"></li>{% endif %}
+                                {% else %}
+                                    <li><button type="button" class="dropdown-item" id="correspondence-send-confirmation"
+                                                {%- if attribute(reservations, 0).booker is null %} disabled{% endif %}
+                                                {% for name, value in confirmationShortcut %} {{ name }}="{{ value }}"{% endfor %}><i class="fas fa-paper-plane fa-fw me-1"></i>{{ 'reservation.confirmation.title'|trans }}</button></li>
+                                {% endif %}
+                            {% endif %}
+                            {% if invoiceMailEnabled|default(false) %}
+                                <li><button type="button" class="dropdown-item" id="correspondence-send-invoice"
+                                            data-action="correspondence#sendInvoice"
+                                            data-url="{{ path('reservations.invoice_mail.open', {'id': reservationId}) }}"
+                                            data-token="{{ csrf_token('reservation-invoice-mail-' ~ reservationId) }}"
+                                            data-title="{{ 'invoice.mail.send'|trans }}"><i class="fas fa-file-invoice fa-fw me-1"></i>{{ 'invoice.mail.send'|trans }}</button></li>
+                            {% endif %}
+                        </ul>
+                    {% endif %}
+                </div>
             {% endif %}
         </div>
         {% if correspondences is empty %}
@@ -272,12 +318,14 @@
         </div>
         <div id="reservation-price-misc-options" class="row justify-content-start">
         {% set reservationPrices =  attribute(reservations, 0).prices %}
+        {# Each switch saves at once - read-only staff see what is booked but cannot change it. #}
+        {% set canChangePrices = is_granted('ROLE_RESERVATIONS') %}
         {% for price in miscPrices %}
             <div class="col-md-4">
                 <form id="update-misc-price-{{ price.id }}" action="{{ path('reservations.update.misc.price', {'reservationId': reservationId, 'id': price.id}) }}">
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" id="customCheck{{ loop.index }}"
-                               data-action="change->reservation-dialog#togglePrice"{% if existsById(reservationPrices, price) %} checked{% endif %}>
+                               data-action="change->reservation-dialog#togglePrice"{% if existsById(reservationPrices, price) %} checked{% endif %}{% if not canChangePrices %} disabled{% endif %}>
                         <label class="form-check-label" for="customCheck{{ loop.index }}">{{ price.description }}</label>
                     </div>
                     <input type="hidden" name="_token" value="{{ csrf_token('reservation-update-misc-price') }}"/>
@@ -292,7 +340,7 @@
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" id="kurtaxe-waived-toggle"
                                data-action="change->reservation-dialog#togglePrice"
-                               {% if attribute(reservations, 0).kurtaxeWaived %} checked{% endif %}>
+                               {% if attribute(reservations, 0).kurtaxeWaived %} checked{% endif %}{% if not canChangePrices %} disabled{% endif %}>
                         <label class="form-check-label" for="kurtaxe-waived-toggle"
                                title="{{ 'reservation.kurtaxe.waived.help'|trans }}">
                             {{ 'reservation.kurtaxe.waived'|trans }}

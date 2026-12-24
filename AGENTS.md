@@ -194,6 +194,9 @@ part of the implementation, not follow-up work.
   with `$this->isCsrfTokenValid(...)`. Do not use the legacy `CSRFProtectionService` in new code.
 - Uploads go through `FileUploader` / storage services. Validate MIME type and size; never trust
   the client filename.
+- Requests to web addresses that users enter or embed go through `UserUrlNetworkGuard`; operators
+  approve internal hosts only via `ICS_FEED_ALLOWLIST`. Create PDFs only with `MpdfService`: its
+  `PdfAssetFetcher` never reads local files, so embed server-side images as `data:` URIs instead.
 
 ### 7.3 Credentials, privacy and errors
 
@@ -366,12 +369,18 @@ JavaScript:
 - Add dependencies with `php bin/console importmap:require <package>` (AssetMapper, no build).
 - Behaviour lives in Stimulus controllers, not inline scripts. Listeners on `document` or
   `window` are added in `connect()` and removed in `disconnect()`, never guarded by a flag on
-  `document`: Turbo keeps the document across visits. Turbo's link prefetch stays off
+  `document`: Turbo keeps the document across visits. What an instance needs (a debounced
+  search, its targets) is set up in every `connect()`, never behind a once-per-page guard: after
+  "back" a new instance connects on the page restored. Turbo's link prefetch stays off
   (`base.html.twig`): many GET routes remember state in the session.
 - Content from the server opens in the shared dialog: `click->remote-dialog#open` with
   `data-url`, `data-title` and optionally `data-modal-size`, or `openDialog()` from
   `assets/js/dialog.js` where code acts on the loaded content; never load into
   `#modal-content-ajax` by hand. The loaded content brings its own controllers.
+- A dialog whose content loads anew (a change saved, a row deleted, back from a dialog of its
+  own) keeps what the user chose in it, such as a mode or the open tab, until it closes: as a
+  property of `#modal-content-ajax`, restored in `connect()` of the content and dropped on
+  `hidden.bs.modal` (example: `editInvoice()` in `invoices_controller.js`).
 - A form sent without leaving the page uses `ajax-form` (`ajax_form_controller.js`); the server
   answers with the form again, with `feedback.html.twig` for a refusal, or with nothing once saved.
 - HTTP calls use `assets/js/http.js` (`send()`, `request()`), not a raw `fetch`; pass an

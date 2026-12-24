@@ -89,15 +89,24 @@ uiTest('days selected in the plan become a reservation for a guest found by name
     assert.ok(shown.includes(guest), `the preview does not name ${guest}`);
     assert.ok(shown.includes(germanDate(free.from)), `the preview does not show ${free.from}`);
 
-    // The status of the booking is picked in the preview, next to its origin. The last other one:
-    // the sample data lists the system status "Storniert / No-Show" first, and the plan does not
-    // show a stay with a status that blocks nothing.
+    // The status of the booking is picked at its badge in the preview, like the status of a saved
+    // booking. The last other one: the sample data lists the system status "Storniert / No-Show"
+    // first, and the plan does not show a stay with a status that blocks nothing.
+    await page.click('#reservation-status-toggle');
+    await page.waitFor('#modal-content-ajax .reservation-status-option');
     const status = await page.evaluate(() => {
-        const select = document.getElementById('reservation-status');
-        const option = [...select.options].findLast((candidate) => !candidate.selected);
-        select.value = option.value;
+        const option = [...document.querySelectorAll('#modal-content-ajax .reservation-status-option[aria-current="false"]')].at(-1);
+        option.dataset.browserTestPick = '';
         return option.textContent.trim();
     });
+    await page.click('[data-browser-test-pick]');
+    assert.equal((await page.text('#reservation-status-toggle .status-badge')).trim(), status, 'the badge does not show the status picked');
+    // The dot of the create button takes the colour of the status picked
+    const [colour, dot] = await page.evaluate(() => [
+        document.querySelector('[data-browser-test-pick]').dataset.color,
+        document.querySelector('#newReservationPreview .btn-primary .color-dot').style.getPropertyValue('--dot-color'),
+    ]);
+    assert.equal(dot, colour, 'the create button does not show the colour of the status picked');
 
     const id = await create(page, free.rooms[0], before);
     await openReservation(page, id);
@@ -294,6 +303,11 @@ uiTest('the preview keeps its times, status, origin and remark when it loads ane
     await goToGuest(page);
     await pickGuest(page);
 
+    // The status is picked at its badge
+    const status = await page.evaluate(() => document.getElementById('reservation-status').value);
+    await page.click('#reservation-status-toggle');
+    await page.waitFor('#modal-content-ajax .reservation-status-option');
+    await page.click('#modal-content-ajax .reservation-status-option[aria-current="false"]');
     const picked = await page.evaluate(() => {
         const other = (id) => [...document.getElementById(id).options].map((option) => option.value)
             .find((value) => value !== document.getElementById(id).value);
@@ -303,13 +317,14 @@ uiTest('the preview keeps its times, status, origin and remark when it loads ane
             return field.value;
         };
         return {
-            status: set('reservation-status', other('reservation-status')),
+            status: document.getElementById('reservation-status').value,
             origin: set('reservation-origin', other('reservation-origin')),
             remark: set('reservation-remark', 'Test'),
             arrival: set('reservation-arrivalTime', '17:30'),
         };
     });
     assert.ok(picked.status && picked.origin, 'the sample data have a single status or origin');
+    assert.notEqual(picked.status, status, 'the status picked at the badge did not reach its field');
 
     // An extra price: the preview loads anew, the details stay
     await page.click('#modal-content-ajax a[href="#prices"]');
@@ -326,6 +341,29 @@ uiTest('the preview keeps its times, status, origin and remark when it loads ane
         arrival: document.getElementById('reservation-arrivalTime').value,
     }));
     assert.deepEqual(shown, picked, 'the preview lost what was picked');
+    await closeDialog(page);
+});
+
+uiTest('another origin loads the preview anew with its prices, on the details', page, async (page) => {
+    await selectInPlan(page);
+    await goToGuest(page);
+    await pickGuest(page);
+
+    const reloaded = await nextPreview(page);
+    const origin = await page.evaluate(() => {
+        const field = document.getElementById('reservation-origin');
+        const other = [...field.options].map((option) => option.value).find((value) => value !== field.value);
+        field.value = other ?? '';
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+        return other;
+    });
+    assert.ok(origin, 'the sample data have a single origin');
+    await reloaded();
+    const shown = await page.evaluate(() => ({
+        origin: document.getElementById('reservation-origin').value,
+        details: !!document.querySelector('#reservation.active'),
+    }));
+    assert.deepEqual(shown, { origin, details: true }, 'the preview did not load anew on the details with the origin picked');
     await closeDialog(page);
 });
 
